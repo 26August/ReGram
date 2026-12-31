@@ -80,7 +80,7 @@ public class AndroidLocationProvider implements ILocationServiceProvider {
             return;
         }
         final long interval = Math.max(0, request instanceof AndroidLocationRequest ? ((AndroidLocationRequest) request).interval : 1000);
-        final Registration registration = new Registration((location, provider) -> {
+        final Registration registration = new Registration(location -> {
             if (location != null) {
                 locationListener.onLocationChanged(location);
             }

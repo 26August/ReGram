@@ -183,7 +183,7 @@ public class AndroidMapsProvider implements IMapsProvider {
                     onCameraIdle.run();
                 }
             };
-            if (AndroidUtilities.applicationHandler != null) {
+            if (ApplicationLoader.applicationHandler != null) {
                 AndroidUtilities.runOnUIThread(r);
             } else {
                 r.run();
@@ -256,7 +256,7 @@ public class AndroidMapsProvider implements IMapsProvider {
         public void setOnMapLoadedCallback(Runnable callback) {
             onMapLoaded = callback;
             if (callback != null) {
-                if (AndroidUtilities.applicationHandler != null) {
+                if (ApplicationLoader.applicationHandler != null) {
                     AndroidUtilities.runOnUIThread(callback);
                 } else {
                     callback.run();

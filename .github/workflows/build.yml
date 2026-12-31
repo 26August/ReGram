@@ -65,11 +65,14 @@ jobs:
           chmod 600 TMessagesProj/config/regram.keystore
           test -s TMessagesProj/config/regram.keystore
 
-      - name: Build debug APK
+      - name: Compile Java (fast fail)
         run: |
           sed -i 's/\r$//' gradlew
           chmod +x gradlew
-          ./gradlew :TMessagesProj_App:assembleDebug --no-daemon --stacktrace
+          ./gradlew :TMessagesProj:compileDebugJavaWithJavac --no-daemon --stacktrace --build-cache
+
+      - name: Build debug APK
+        run: ./gradlew :TMessagesProj_App:assembleDebug --no-daemon --stacktrace --build-cache
 
       - name: Upload APK
         uses: actions/upload-artifact@v4
