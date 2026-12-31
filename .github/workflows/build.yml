@@ -65,6 +65,12 @@ jobs:
           chmod 600 TMessagesProj/config/regram.keystore
           test -s TMessagesProj/config/regram.keystore
 
+      - name: Clean build cache
+        run: |
+          sed -i 's/\r$//' gradlew
+          chmod +x gradlew
+          ./gradlew clean --no-daemon
+
       - name: Compile Java (fast fail)
         run: |
           sed -i 's/\r$//' gradlew

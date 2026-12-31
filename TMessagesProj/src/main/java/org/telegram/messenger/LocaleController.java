@@ -67,6 +67,8 @@ import java.util.Iterator;
 import java.util.Locale;
 import java.util.Objects;
 import java.util.TimeZone;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
 
 public class LocaleController {
 
@@ -1265,7 +1267,7 @@ public class LocaleController {
                     name = null;
                 }
                 if (name != null && name.equals("string") && value != null && attrName != null && value.length() != 0 && attrName.length() != 0) {
-                    stringMap.put(attrName, value);
+                    stringMap.put(attrName, rebrandTelegramText(value));
                     name = null;
                     value = null;
                     attrName = null;
@@ -1466,6 +1468,37 @@ public class LocaleController {
         return localeInfo == null || TextUtils.isEmpty(localeInfo.name) ? getString("LanguageName", R.string.LanguageName) : localeInfo.name;
     }
 
+    // Keep strings rebranded even when a remote langpack from the server contains "Telegram".
+    // URLs, emails, @usernames, domains and official service names stay untouched.
+    private static final Pattern REBRAND_TELEGRAM_PATTERN = Pattern.compile(
+        "((?:https?://|www\\.)[^\\s\\\\]+|[\\w.+-]+@[\\w-]+(?:\\.[\\w-]+)+|@[A-Za-z0-9_]+|(?:[A-Za-z0-9-]+\\.)+[A-Za-z]{2,}(?:/[^\\s\\\\]*)?|\\bTelegram[*_~]*\\s+[*_~]*(?:Premium|Stars|Passport|Wallet|Business|Gateway)\\b)|\\bTelegram\\b",
+        Pattern.CASE_INSENSITIVE
+    );
+
+    private static String rebrandTelegramText(String value) {
+        if (value == null || value.indexOf("Telegram") < 0 && value.indexOf("TELEGRAM") < 0 && value.indexOf("telegram") < 0) {
+            return value;
+        }
+        Matcher matcher = REBRAND_TELEGRAM_PATTERN.matcher(value);
+        StringBuilder builder = null;
+        int lastEnd = 0;
+        while (matcher.find()) {
+            if (matcher.group(1) != null) {
+                continue;
+            }
+            if (builder == null) {
+                builder = new StringBuilder(value.length());
+            }
+            builder.append(value, lastEnd, matcher.start()).append("ReGram");
+            lastEnd = matcher.end();
+        }
+        if (builder == null) {
+            return value;
+        }
+        builder.append(value, lastEnd, value.length());
+        return builder.toString();
+    }
+
     private String getStringInternal(String key, int res) {
         return getStringInternal(key, null, res);
     }
@@ -1483,7 +1516,7 @@ public class LocaleController {
         if (value == null) {
             value = getInstance().getLocalizedString(key);
         }
-        return value;
+        return rebrandTelegramText(value);
     }
 
     public static String getString(@StringRes int res) {
@@ -1603,6 +1636,7 @@ public class LocaleController {
             if (value == null) {
                 value = getInstance().getLocalizedString(key + "_other");
             }
+            value = rebrandTelegramText(value);
             value = value.replace("%d", "%1$s");
             value = value.replace("%1$d", "%1$s");
 
@@ -3286,14 +3320,14 @@ public class LocaleController {
             for (int a = 0; a < difference.strings.size(); a++) {
                 TLGen_LangPackString string = difference.strings.get(a);
                 if (string instanceof TLGen_LangPackString_langPackString) {
-                    values.put(string.key, escapeString(string.value));
+                    values.put(string.key, escapeString(rebrandTelegramText(string.value)));
                 } else if (string instanceof TLGen_LangPackString_langPackStringPluralized) {
-                    values.put(string.key + "_zero", string.zero_value != null ? escapeString(string.zero_value) : "");
-                    values.put(string.key + "_one", string.one_value != null ? escapeString(string.one_value) : "");
-                    values.put(string.key + "_two", string.two_value != null ? escapeString(string.two_value) : "");
-                    values.put(string.key + "_few", string.few_value != null ? escapeString(string.few_value) : "");
-                    values.put(string.key + "_many", string.many_value != null ? escapeString(string.many_value) : "");
-                    values.put(string.key + "_other", string.other_value != null ? escapeString(string.other_value) : "");
+                    values.put(string.key + "_zero", string.zero_value != null ? escapeString(rebrandTelegramText(string.zero_value)) : "");
+                    values.put(string.key + "_one", string.one_value != null ? escapeString(rebrandTelegramText(string.one_value)) : "");
+                    values.put(string.key + "_two", string.two_value != null ? escapeString(rebrandTelegramText(string.two_value)) : "");
+                    values.put(string.key + "_few", string.few_value != null ? escapeString(rebrandTelegramText(string.few_value)) : "");
+                    values.put(string.key + "_many", string.many_value != null ? escapeString(rebrandTelegramText(string.many_value)) : "");
+                    values.put(string.key + "_other", string.other_value != null ? escapeString(rebrandTelegramText(string.other_value)) : "");
                 } else if (string instanceof TLGen_LangPackString_langPackStringDeleted) {
                     values.remove(string.key);
                     values.remove(string.key + "_zero");
@@ -4780,7 +4814,7 @@ public class LocaleController {
     }
     private String getLocalizedString(String key) {
         checkLocalizationInternal();
-        return localizationInternal.getByResName(key);
+        return rebrandTelegramText(localizationInternal.getByResName(key));
     }
 
     @Nullable
@@ -4791,22 +4825,22 @@ public class LocaleController {
         if (BuildVars.USE_CLOUD_STRINGS) {
             value = localizationExternal.getByResNameOrResId(context, key, stringRes);
             if (value != null) {
-                return value;
+                return rebrandTelegramText(value);
             }
 
             value = localizationExternal.getByResName(fallback);
             if (value != null) {
-                return value;
+                return rebrandTelegramText(value);
             }
         }
 
         checkLocalizationInternal();
         value = localizationInternal.getByResNameOrResId(context, key, stringRes);
         if (value != null) {
-            return value;
+            return rebrandTelegramText(value);
         }
 
-        return localizationInternal.getByResName(fallback);
+        return rebrandTelegramText(localizationInternal.getByResName(fallback));
     }
 
 
