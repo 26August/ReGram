@@ -135,7 +135,7 @@ public class AlertDialog extends Dialog implements Drawable.Callback, Notificati
         return messageTextView;
     }
 
-    private int dialogButtonColorKey = Theme.key_dialogButton;
+    private int dialogButtonColorKey = Theme.key_m3_primary;
 
     private OnCancelListener onCancelListener;
 
@@ -374,7 +374,7 @@ public class AlertDialog extends Dialog implements Drawable.Callback, Notificati
         this.resourcesProvider = resourcesProvider;
 
         progressViewStyle = progressStyle;
-        backgroundColor = getThemedColor(backgroundColorKey = Theme.key_dialogBackground);
+        backgroundColor = getThemedColor(backgroundColorKey = Theme.key_m3_surfaceContainerHigh);
         final boolean isDark = AndroidUtilities.computePerceivedBrightness(backgroundColor) < 0.721f;
         blurredNativeBackground = supportsNativeBlur() && progressViewStyle == ALERT_TYPE_MESSAGE;
         // the snapshot is blurred once on the CPU, so it needs no RenderEffect: below it the blur setting is hidden
@@ -871,7 +871,7 @@ public class AlertDialog extends Dialog implements Drawable.Callback, Notificati
                 containerView.setPadding(0, 0, 0, 0);
                 containerView.setBackground(shadowDrawable);
 
-                containerView.setOutlineProvider(ViewOutlineProviderImpl.boundsWithPaddingRoundRect(dp(8), dp(20)));
+                containerView.setOutlineProvider(ViewOutlineProviderImpl.boundsWithPaddingRoundRect(dp(8), dp(24)));
                 containerView.setClipToOutline(true);
 
                 drawBackground = false;

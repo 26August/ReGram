@@ -502,8 +502,10 @@ public class WallpapersListActivity extends BaseFragment implements Notification
 
         hasOwnBackground = true;
         simpleActionBar.setBackButtonImage(R.drawable.ic_ab_back);
+        simpleActionBar.setLargeTitle(true);
+        simpleActionBar.setActionPill("Apply", v -> finishFragment());
         if (currentType == TYPE_ALL) {
-            simpleActionBar.setTitle(LocaleController.getString(R.string.ChatBackground));
+            simpleActionBar.setTitle("Wallpaper");
         } else if (currentType == TYPE_CHANNEL_PATTERNS) {
             simpleActionBar.setTitle("Channel Wallpaper");
         } else if (currentType == TYPE_COLOR) {
@@ -708,6 +710,8 @@ public class WallpapersListActivity extends BaseFragment implements Notification
 
         listView = new RecyclerListView(context);
         listView.setSections();
+        listView.setSectionsDrawBackground(true);
+        listView.setSectionsColorKey(Theme.key_m3_surfaceContainer);
         ThemeBind.backgroundColor(listView, Theme.key_windowBackgroundGray, getResourceProvider());
         listView.setHorizontalScrollBarEnabled(false);
         listView.setVerticalScrollBarEnabled(false);

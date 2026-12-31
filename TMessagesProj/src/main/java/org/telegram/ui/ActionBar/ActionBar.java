@@ -398,7 +398,7 @@ public class ActionBar extends FrameLayout implements FactorAnimator.Target, The
         }
         backButtonImageView = new ImageView(getContext());
         backButtonImageView.setScaleType(ImageView.ScaleType.CENTER);
-        backButtonImageView.setBackgroundDrawable(Theme.createSelectorDrawable(itemsBackgroundColor));
+        backButtonImageView.setBackgroundDrawable(getItemBackgroundDrawable(false));
         backButtonImageView.setPadding(dp(1), 0, 0, 0);
         addView(backButtonImageView, LayoutHelper.createFrame(54, 54, Gravity.LEFT | Gravity.TOP));
 
@@ -1097,7 +1097,7 @@ public class ActionBar extends FrameLayout implements FactorAnimator.Target, The
                 if (drawable instanceof BackDrawable) {
                     ((BackDrawable) drawable).setRotation(1, true);
                 }
-                backButtonImageView.setBackgroundDrawable(Theme.createSelectorDrawable(itemsActionModeBackgroundColor));
+                backButtonImageView.setBackgroundDrawable(getItemBackgroundDrawable(true));
             }
         } else {
             actionMode.setAlpha(1.0f);
@@ -1153,7 +1153,7 @@ public class ActionBar extends FrameLayout implements FactorAnimator.Target, The
                 if (drawable instanceof BackDrawable) {
                     ((BackDrawable) drawable).setRotation(1, false);
                 }
-                backButtonImageView.setBackgroundDrawable(Theme.createSelectorDrawable(itemsActionModeBackgroundColor));
+                backButtonImageView.setBackgroundDrawable(getItemBackgroundDrawable(true));
             }
         }
     }
@@ -1254,7 +1254,7 @@ public class ActionBar extends FrameLayout implements FactorAnimator.Target, The
             if (drawable instanceof BackDrawable) {
                 ((BackDrawable) drawable).setRotation(0, true);
             }
-            backButtonImageView.setBackgroundDrawable(Theme.createSelectorDrawable(itemsBackgroundColor));
+            backButtonImageView.setBackgroundDrawable(getItemBackgroundDrawable(false));
         }
     }
 
@@ -1975,12 +1975,32 @@ public class ActionBar extends FrameLayout implements FactorAnimator.Target, The
         return occupyStatusBar;
     }
 
+    private int itemsCircleBackgroundColor;
+
+    public void setItemsCircleBackgroundColor(int color) {
+        itemsCircleBackgroundColor = color;
+        if (backButtonImageView != null) {
+            backButtonImageView.setBackgroundDrawable(getItemBackgroundDrawable(false));
+        }
+        if (menu != null) {
+            menu.updateItemsBackgroundColor();
+        }
+    }
+
+    Drawable getItemBackgroundDrawable(boolean actionModeShown) {
+        int ripple = actionModeShown ? itemsActionModeBackgroundColor : itemsBackgroundColor;
+        if (itemsCircleBackgroundColor != 0) {
+            return Theme.createRadSelectorDrawable(itemsCircleBackgroundColor, ripple, 26, 26);
+        }
+        return Theme.createSelectorDrawable(ripple);
+    }
+
     public void setItemsBackgroundColor(int color, boolean isActionMode) {
         if (isActionMode) {
             itemsActionModeBackgroundColor = color;
             if (actionModeVisible) {
                 if (backButtonImageView != null) {
-                    backButtonImageView.setBackgroundDrawable(Theme.createSelectorDrawable(itemsActionModeBackgroundColor));
+                    backButtonImageView.setBackgroundDrawable(getItemBackgroundDrawable(true));
                 }
             }
             if (actionMode != null) {
@@ -1989,7 +2009,7 @@ public class ActionBar extends FrameLayout implements FactorAnimator.Target, The
         } else {
             itemsBackgroundColor = color;
             if (backButtonImageView != null) {
-                backButtonImageView.setBackgroundDrawable(Theme.createSelectorDrawable(itemsBackgroundColor));
+                backButtonImageView.setBackgroundDrawable(getItemBackgroundDrawable(false));
             }
             if (menu != null) {
                 menu.updateItemsBackgroundColor();

@@ -10,6 +10,9 @@ package org.telegram.ui.Cells;
 
 import org.telegram.messenger.FileLog;
 import android.content.Context;
+import android.graphics.Canvas;
+import android.graphics.Color;
+import android.graphics.Paint;
 import android.graphics.PorterDuff;
 import android.graphics.PorterDuffColorFilter;
 import android.util.TypedValue;
@@ -31,10 +34,12 @@ public class ChatUnreadCell extends FrameLayout implements Theme.Colorable {
     private ImageView imageView;
     private FrameLayout backgroundLayout;
     private Theme.ResourcesProvider resourcesProvider;
+    private final Paint dividerPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
 
     public ChatUnreadCell(Context context, Theme.ResourcesProvider resourcesProvider) {
         super(context);
         this.resourcesProvider = resourcesProvider;
+        setWillNotDraw(false);
 
         backgroundLayout = new FrameLayout(context);
         backgroundLayout.setBackgroundResource(R.drawable.newmsg_divider);
@@ -48,17 +53,42 @@ public class ChatUnreadCell extends FrameLayout implements Theme.Colorable {
         backgroundLayout.addView(imageView, LayoutHelper.createFrame(LayoutHelper.WRAP_CONTENT, LayoutHelper.WRAP_CONTENT, Gravity.RIGHT | Gravity.CENTER_VERTICAL, 0, 0, 10, 0));
 
         textView = new TextView(context);
-        textView.setPadding(0, 0, 0, AndroidUtilities.dp(1));
+        textView.setGravity(Gravity.CENTER);
+        textView.setPadding(AndroidUtilities.dp(12), AndroidUtilities.dp(4), AndroidUtilities.dp(12), AndroidUtilities.dp(4));
         textView.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 14);
-        ThemeBind.textColor(textView, Theme.isCompactMode(resourcesProvider) ? Theme.key_featuredStickers_buttonText : Theme.key_chat_unreadMessagesStartText, resourcesProvider);
+        ThemeBind.textColor(textView, Theme.key_chat_unreadMessagesStartText, resourcesProvider);
         textView.setTypeface(AndroidUtilities.bold());
         addView(textView, LayoutHelper.createFrame(LayoutHelper.WRAP_CONTENT, LayoutHelper.WRAP_CONTENT, Gravity.CENTER, 32, 0, 32, 0));
 
         if (Theme.isCompactMode(resourcesProvider)) {
             // compact mode: a full-width accent band, no divider shadow and arrow
+            backgroundLayout.setBackground(null);
             ThemeBind.fillBackground(backgroundLayout, Theme.createRoundRectDrawable(0, getColor(Theme.key_featuredStickers_addButton)), ThemeBind.of(Theme.key_featuredStickers_addButton), resourcesProvider);
             imageView.setVisibility(GONE);
+            textView.setBackground(null);
+            textView.setPadding(0, 0, 0, AndroidUtilities.dp(1));
+            ThemeBind.textColor(textView, Theme.key_featuredStickers_buttonText, resourcesProvider);
+        } else {
+            backgroundLayout.setBackground(null);
+            imageView.setVisibility(GONE);
+            ThemeBind.fillBackground(textView, Theme.createRoundRectDrawable(AndroidUtilities.dp(15), getColor(Theme.key_m3_secondaryContainer)), ThemeBind.of(Theme.key_m3_secondaryContainer), resourcesProvider);
+            ThemeBind.textColor(textView, Theme.key_m3_onSecondaryContainer, resourcesProvider);
         }
+    }
+
+    @Override
+    protected void dispatchDraw(Canvas canvas) {
+        if (!Theme.isCompactMode(resourcesProvider)) {
+            dividerPaint.setColor(getColor(Theme.key_m3_outlineVariant));
+            dividerPaint.setStrokeWidth(Math.max(1, AndroidUtilities.dp(1)));
+            float y = getHeight() / 2f;
+            float gap = AndroidUtilities.dp(64);
+            if (getWidth() > gap * 2) {
+                canvas.drawLine(AndroidUtilities.dp(20), y, getWidth() / 2f - gap, y, dividerPaint);
+                canvas.drawLine(getWidth() / 2f + gap, y, getWidth() - AndroidUtilities.dp(20), y, dividerPaint);
+            }
+        }
+        super.dispatchDraw(canvas);
     }
 
     public void setText(String text) {

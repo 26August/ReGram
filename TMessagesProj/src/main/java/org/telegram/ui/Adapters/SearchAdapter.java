@@ -352,6 +352,7 @@ public class SearchAdapter extends RecyclerListView.SelectionAdapter {
                 } else {
                     ProfileSearchCell cell = new ProfileSearchCell(mContext);
                     cell.setCallCellStyle();
+                    cell.setSearchCard(true);
                     view = cell;
                 }
                 break;
@@ -386,6 +387,7 @@ public class SearchAdapter extends RecyclerListView.SelectionAdapter {
             case 3:
                 ProfileSearchCell cell = new ProfileSearchCell(mContext);
                 cell.setCallCellStyle();
+                cell.setSearchCard(true);
                 view = cell;
                 break;
         }

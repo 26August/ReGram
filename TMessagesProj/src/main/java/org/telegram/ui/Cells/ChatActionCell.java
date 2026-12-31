@@ -240,6 +240,7 @@ public class ChatActionCell extends BaseCell implements NotificationCenter.Notif
     private CharSequence customText;
 
     private int overrideBackground = -1;
+    private boolean customOverrideBackground;
     @Nullable
     private Paint overrideBackgroundPaint;
     private boolean invalidateColors = false;
@@ -518,6 +519,7 @@ public class ChatActionCell extends BaseCell implements NotificationCenter.Notif
 
     /** Fills the pill with a theme colour instead of the service background, e.g. over media. */
     public void setOverrideBackgroundColor(int colorKey) {
+        customOverrideBackground = true;
         overrideBackground = colorKey;
     }
 
@@ -540,6 +542,9 @@ public class ChatActionCell extends BaseCell implements NotificationCenter.Notif
             messageObject.playedGiftAnimation = currentMessageObject.playedGiftAnimation;
         }
         currentMessageObject = messageObject;
+        if (!customOverrideBackground) {
+            overrideBackground = messageObject.type == MessageObject.TYPE_DATE ? Theme.key_m3_surfaceContainerHigh : -1;
+        }
         messageObject.forceUpdate = false;
         hasReplyMessage = messageObject.replyMessageObject != null;
         previousWidth = 0;

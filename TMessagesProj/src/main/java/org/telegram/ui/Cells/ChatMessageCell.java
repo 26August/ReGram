@@ -15065,7 +15065,7 @@ public class ChatMessageCell extends BaseCell implements SeekBar.SeekBarDelegate
                             quoteLine.drawBackground(canvas, AndroidUtilities.rectTmp, 5, rightRad, 0, (Theme.isCurrentThemeDark() ? .60f : .80f) * alpha);
                             AndroidUtilities.rectTmp.bottom = wasBottom;
                         }
-                        quoteLine.drawLine(canvas, AndroidUtilities.rectTmp, alpha);
+                        // tonal quote background only (no rigid side line)
 
                         if (block.hasCodeCopyButton) {
                             block.drawCopyCodeButton(canvas, AndroidUtilities.rectTmp, quoteLine.getColor(), quoteLine.getBackgroundColor(), alpha);
@@ -15266,6 +15266,9 @@ public class ChatMessageCell extends BaseCell implements SeekBar.SeekBarDelegate
     }
 
     int getIconForCurrentState() {
+        if (radialProgress != null) {
+            radialProgress.setDrawScallop(false);
+        }
         if (currentMessageObject == null || currentMessageObject.hasExtendedMedia()) {
             return MediaActionDrawable.ICON_NONE;
         }
@@ -15298,13 +15301,8 @@ public class ChatMessageCell extends BaseCell implements SeekBar.SeekBarDelegate
             return MediaActionDrawable.ICON_PLAY;
         } else {
             if (documentAttachType == DOCUMENT_ATTACH_TYPE_DOCUMENT && !drawPhotoImage) {
-                if (currentMessageObject.isOutOwner()) {
-                    radialProgress.setColorKeys(Theme.key_chat_outLoader, Theme.key_chat_outLoaderSelected, Theme.key_chat_outMediaIcon, Theme.key_chat_outMediaIconSelected);
-                } else if (linkLine != null && hasLinkPreview) {
-                    radialProgress.setColors(linkLine.getColor(), linkLine.getColor(), Theme.blendOver(0xffffffff, Theme.multAlpha(linkLine.getColor(), .01f)), Theme.blendOver(0xffffffff, Theme.multAlpha(linkLine.getColor(), .05f)));
-                } else {
-                    radialProgress.setColorKeys(Theme.key_chat_inLoader, Theme.key_chat_inLoaderSelected, Theme.key_chat_inMediaIcon, Theme.key_chat_inMediaIconSelected);
-                }
+                radialProgress.setColorKeys(Theme.key_m3_surfaceContainerHigh, Theme.key_m3_surfaceContainerHigh, Theme.key_m3_onSurface, Theme.key_m3_onSurface);
+                radialProgress.setDrawScallop(buttonState == 0);
                 if (buttonState == -1) {
                     return MediaActionDrawable.ICON_FILE;
                 } else if (buttonState == 0) {

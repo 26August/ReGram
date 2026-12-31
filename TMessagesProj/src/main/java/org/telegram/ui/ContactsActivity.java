@@ -20,6 +20,8 @@ import android.content.Context;
 import android.content.Intent;
 import android.content.SharedPreferences;
 import android.content.pm.PackageManager;
+import android.graphics.Canvas;
+import android.graphics.Color;
 import android.graphics.Paint;
 import android.graphics.drawable.Drawable;
 import android.net.Uri;
@@ -39,6 +41,8 @@ import android.view.ViewGroup;
 import android.view.inputmethod.EditorInfo;
 import android.widget.EditText;
 import android.widget.FrameLayout;
+import android.widget.LinearLayout;
+import android.widget.TextView;
 
 import androidx.annotation.Keep;
 import androidx.annotation.NonNull;
@@ -54,6 +58,7 @@ import org.telegram.messenger.AndroidUtilities;
 import org.telegram.messenger.ApplicationLoader;
 import org.telegram.messenger.BuildVars;
 import org.telegram.messenger.ChatObject;
+import org.telegram.tgnet.ConnectionsManager;
 import org.telegram.messenger.ContactsController;
 import org.telegram.messenger.FileLog;
 import org.telegram.messenger.LocaleController;
@@ -92,6 +97,7 @@ import org.telegram.ui.Components.Bulletin;
 import org.telegram.ui.Components.BulletinFactory;
 import org.telegram.ui.Components.ContactsEmptyView;
 import org.telegram.ui.Components.CubicBezierInterpolator;
+import org.telegram.ui.QrShare.QrShareActivity;
 import org.telegram.ui.Components.EditTextBoldCursor;
 import org.telegram.ui.Components.FlickerLoadingView;
 import org.telegram.ui.Components.FragmentFloatingButton;
@@ -259,7 +265,7 @@ public class ContactsActivity extends BaseFragment implements FactorAnimator.Tar
                 simpleActionBar.setTitle(getString(createSecretChat ? R.string.NewSecretChat : R.string.NewMessageTitle));
             }
         } else {
-            simpleActionBar.setTitle(getString(R.string.Contacts));
+            simpleActionBar.setTitle("");
         }
 
         if (!hasMainTabs) {
@@ -292,6 +298,10 @@ public class ContactsActivity extends BaseFragment implements FactorAnimator.Tar
             @Override
             public void onSearchExpand() {
                 searching = true;
+                if (contactsHeader != null) {
+                    contactsHeader.setVisibility(View.GONE);
+                    checkUi_listViewPadding();
+                }
                 checkUi_floatingButtonVisible();
             }
 
@@ -306,6 +316,10 @@ public class ContactsActivity extends BaseFragment implements FactorAnimator.Tar
                 listViewAdapter.notifyDataSetChanged();
                 listView.setFastScrollVisible(true);
                 listView.setVerticalScrollBarEnabled(false);
+                if (contactsHeader != null) {
+                    contactsHeader.setVisibility(View.VISIBLE);
+                    checkUi_listViewPadding();
+                }
                 checkUi_floatingButtonVisible();
             }
 
@@ -440,6 +454,9 @@ public class ContactsActivity extends BaseFragment implements FactorAnimator.Tar
         listView.setClipToPadding(false);
         scrollHelper = new RecyclerAnimationScrollHelper(listView, layoutManager);
         contentView.addView(listView, LayoutHelper.createFrame(LayoutHelper.MATCH_PARENT, LayoutHelper.MATCH_PARENT));
+        contactsHeader = createContactsHeader(context);
+        contentView.addView(contactsHeader, LayoutHelper.createFrame(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT, Gravity.TOP | Gravity.LEFT));
+        updateContactsHeaderTopMargin();
 
         listView.setEmptyView(emptyView);
         listView.setAnimateEmptyView(true, RecyclerListView.EMPTY_VIEW_ANIMATION_TYPE_ALPHA);
@@ -1366,9 +1383,138 @@ public class ContactsActivity extends BaseFragment implements FactorAnimator.Tar
     }
 
     private int statusBarInset;
+    private int contactsHeaderHeight;
+    private View contactsHeader;
+
+    private View createContactsHeader(Context context) {
+        final int count = ContactsController.getInstance(currentAccount).contacts.size();
+        int online = 0;
+        int now = ConnectionsManager.getInstance(currentAccount).getCurrentTime();
+        for (int i = 0; i < count; i++) {
+            TLGen_Contact c = ContactsController.getInstance(currentAccount).contacts.get(i);
+            TLGen_User u = MessagesController.getInstance(currentAccount).getUser(c.user_id);
+            if (u != null && u.status != null && (u.status.expires > now || u.self)) {
+                online++;
+            }
+        }
+        LinearLayout header = new LinearLayout(context);
+        header.setOrientation(LinearLayout.VERTICAL);
+        header.setPadding(dp(16), dp(10), dp(16), dp(4));
+        header.setClipChildren(false);
+        header.setClipToPadding(false);
+
+        TextView title = new TextView(context);
+        title.setText(getString(R.string.Contacts));
+        title.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 28);
+        title.setTypeface(AndroidUtilities.bold());
+        ThemeBind.textColor(title, Theme.key_m3_onSurface, getResourceProvider());
+        header.addView(title, LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT));
+
+        TextView subtitle = new TextView(context);
+        subtitle.setText(count + " on ReGram \u2022 " + online + " online");
+        subtitle.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 13);
+        ThemeBind.textColor(subtitle, Theme.key_m3_onSurfaceVariant, getResourceProvider());
+        header.addView(subtitle, LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT));
+
+        LinearLayout pills = new LinearLayout(context);
+        pills.setOrientation(LinearLayout.HORIZONTAL);
+        String[] labels = new String[]{"Invite", "My QR", "Scan"};
+        for (int i = 0; i < labels.length; i++) {
+            TextView pill = new TextView(context);
+            pill.setText(labels[i]);
+            pill.setGravity(Gravity.CENTER);
+            pill.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 14);
+            pill.setTypeface(AndroidUtilities.bold());
+            ThemeBind.textColor(pill, Theme.key_m3_onSurface, getResourceProvider());
+            ThemeBind.fillBackground(pill, Theme.createRoundRectDrawable(dp(20), getThemedColor(Theme.key_m3_surfaceContainerHigh)), ThemeBind.of(Theme.key_m3_surfaceContainerHigh), getResourceProvider());
+            if (i == 0) {
+                pill.setOnClickListener(v -> presentFragment(new InviteContactsActivity()));
+            } else if (i == 1) {
+                pill.setOnClickListener(v -> {
+                    final Bundle args = new Bundle();
+                    args.putLong("user_id", UserConfig.getInstance(currentAccount).getClientUserId());
+                    args.putBoolean(QrShareActivity.ARG_IMMEDIATE, true);
+                    presentFragment(new QrShareActivity(args));
+                });
+            } else {
+                pill.setOnClickListener(v -> QrShareActivity.openCameraScanActivity(this));
+            }
+            LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(0, dp(40), 1f);
+            lp.setMargins(dp(4), 0, dp(4), 0);
+            pills.addView(pill, lp);
+        }
+        LinearLayout.LayoutParams pillsLp = new LinearLayout.LayoutParams(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT);
+        pillsLp.topMargin = dp(10);
+        header.addView(pills, pillsLp);
+
+        boolean hasOnline = online > 0;
+        if (hasOnline) {
+            TextView onlineTitle = new TextView(context);
+            onlineTitle.setText("Online now");
+            onlineTitle.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 13);
+            onlineTitle.setTypeface(AndroidUtilities.bold());
+            ThemeBind.textColor(onlineTitle, Theme.key_m3_onSurfaceVariant, getResourceProvider());
+            LinearLayout.LayoutParams olp = new LinearLayout.LayoutParams(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT);
+            olp.topMargin = dp(10);
+            header.addView(onlineTitle, olp);
+
+            View onlineRow = new View(context) {
+                private final Paint paint = new Paint(Paint.ANTI_ALIAS_FLAG);
+                private final Paint textPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
+                private final int[] palette = {0xFF60A5FA, 0xFFF472B6, 0xFF34D399, 0xFFFBBF24, 0xFFA78BFA, 0xFFFB7185};
+
+                @Override
+                protected void onDraw(Canvas canvas) {
+                    super.onDraw(canvas);
+                    int now2 = ConnectionsManager.getInstance(currentAccount).getCurrentTime();
+                    int drawn = 0;
+                    ArrayList<TLGen_Contact> list = ContactsController.getInstance(currentAccount).contacts;
+                    for (int i = 0; i < list.size() && drawn < 8; i++) {
+                        TLGen_User u = MessagesController.getInstance(currentAccount).getUser(list.get(i).user_id);
+                        if (u == null || u.status == null || !(u.status.expires > now2 || u.self)) continue;
+                        float cx = dp(26) + drawn * dp(52), cy = dp(30);
+                        paint.setColor(palette[drawn % palette.length]);
+                        canvas.drawCircle(cx, cy, dp(21), paint);
+                        String letter = (UserObject.getFirstName(u) == null || UserObject.getFirstName(u).isEmpty() ? "?" : UserObject.getFirstName(u).substring(0, 1).toUpperCase());
+                        textPaint.setColor(Color.WHITE);
+                        textPaint.setTextSize(dp(16));
+                        textPaint.setTypeface(AndroidUtilities.bold());
+                        textPaint.setTextAlign(Paint.Align.CENTER);
+                        canvas.drawText(letter, cx, cy + dp(5.5f), textPaint);
+                        paint.setColor(Theme.getColor(Theme.key_m3_surfaceContainer, getResourceProvider()));
+                        canvas.drawCircle(cx + dp(14), cy + dp(14), dp(8), paint);
+                        paint.setColor(Theme.getColor(Theme.key_chat_status, getResourceProvider()));
+                        canvas.drawCircle(cx + dp(14), cy + dp(14), dp(5.5f), paint);
+                        drawn++;
+                    }
+                }
+            };
+            header.addView(onlineRow, LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT, 64));
+        }
+        header.addOnLayoutChangeListener((v, l, t, r, b, ol, ot, or, ob) -> {
+            int h = b - t;
+            if (contactsHeaderHeight != h) {
+                contactsHeaderHeight = h;
+                checkUi_listViewPadding();
+            }
+        });
+        return header;
+    }
+
+    private void updateContactsHeaderTopMargin() {
+        if (contactsHeader == null) return;
+        ViewGroup.MarginLayoutParams lp = (ViewGroup.MarginLayoutParams) contactsHeader.getLayoutParams();
+        int top = Math.max(0, statusBarInset + ActionBar.getCurrentActionBarHeight() - dp(4));
+        if (lp.topMargin != top) {
+            lp.topMargin = top;
+            contactsHeader.requestLayout();
+        }
+    }
 
     private void checkUi_listViewPadding() {
-        BaseFragmentSimpleGlass.setListViewParams(listView, statusBarInset, navigationBarHeight, ActionBar.getCurrentActionBarHeight(), additionNavigationBarHeight);
+        int headerHeight = contactsHeader != null && contactsHeader.getVisibility() == View.VISIBLE ? contactsHeaderHeight : 0;
+        BaseFragmentSimpleGlass.setListViewParams(listView, statusBarInset, navigationBarHeight, ActionBar.getCurrentActionBarHeight() + headerHeight, additionNavigationBarHeight);
+        updateContactsHeaderTopMargin();
     }
 
     private boolean lastIsEmpty;

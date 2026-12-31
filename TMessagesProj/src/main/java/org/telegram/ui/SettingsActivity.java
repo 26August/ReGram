@@ -337,7 +337,7 @@ public class SettingsActivity extends BaseFragment implements NotificationCenter
         listView.setSections(dp(12), dp(20), false);
         listView.setSectionsColorKey(Theme.key_m3_surfaceContainer);
         listView.setSectionsDrawBackground(true);
-        BaseFragmentSimpleGlass.setListViewParams(listView, 0, 0, dp(12), additionNavigationBarHeight);
+        BaseFragmentSimpleGlass.setListViewParams(listView, 0, 0, dp(12), additionNavigationBarHeight + dp(24));
         listView.setClipToPadding(false);
         listView.addOnScrollListener(new RecyclerView.OnScrollListener() {
             @Override
@@ -509,9 +509,9 @@ public class SettingsActivity extends BaseFragment implements NotificationCenter
 
         LinearLayout heroActions = new LinearLayout(context);
         heroActions.setOrientation(LinearLayout.HORIZONTAL);
-        heroActions.addView(heroEditButton, LayoutHelper.createLinear(0, 38, 1f, Gravity.CENTER_VERTICAL, 0, 0, 6, 0));
-        heroActions.addView(heroQrButton, LayoutHelper.createLinear(0, 38, 1f, Gravity.CENTER_VERTICAL, 6, 0, 0, 0));
-        topView.addView(heroActions, LayoutHelper.createFrame(LayoutHelper.MATCH_PARENT, 38, Gravity.CENTER_HORIZONTAL | Gravity.TOP, 20, 180, 20, 0));
+        heroActions.addView(heroEditButton, LayoutHelper.createLinear(0, 38, 1f, Gravity.CENTER_VERTICAL, 0, 0, 4, 0));
+        heroActions.addView(heroQrButton, LayoutHelper.createLinear(0, 38, 1f, Gravity.CENTER_VERTICAL, 4, 0, 0, 0));
+        topView.addView(heroActions, LayoutHelper.createFrame(LayoutHelper.MATCH_PARENT, 38, Gravity.CENTER_HORIZONTAL | Gravity.TOP, 16, 142, 16, 0));
 
         versionView = new TextView(context);
         versionView.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 14);
@@ -801,7 +801,7 @@ public class SettingsActivity extends BaseFragment implements NotificationCenter
             return;
         }
 
-        items.add(UItem.asCustomShadow(topView, 236 - 12));
+        items.add(UItem.asCustomShadow(topView, 196));
 
         accountNumbers.clear();
         for (int a = 0; a < UserConfig.MAX_ACCOUNT_COUNT; a++) {
@@ -875,6 +875,7 @@ public class SettingsActivity extends BaseFragment implements NotificationCenter
             items.add(UItem.asShadow(null));
         }
 
+        items.add(SettingCell.Factory.of(30, IconBackgroundColors.BLUE_DEEP.top, IconBackgroundColors.BLUE_DEEP.bottom, R.drawable.settings_features, "ReGram Settings", "Ghost Mode, Anti-Delete, Filters, UI"));
         items.add(SettingCell.Factory.of(1, IconBackgroundColors.BLUE.top, IconBackgroundColors.BLUE.bottom, R.drawable.settings_account, getString(R.string.SettingsAccount), getString(R.string.SettingsAccountInfo)));
         items.add(SettingCell.Factory.of(2, IconBackgroundColors.ORANGE.top, IconBackgroundColors.ORANGE.bottom, R.drawable.settings_chat, getString(R.string.SettingsChat), getString(R.string.SettingsChatInfo)));
         items.add(SettingCell.Factory.of(3, IconBackgroundColors.GREEN.top, IconBackgroundColors.GREEN.bottom, R.drawable.settings_privacy, getString(R.string.SettingsPrivacySecurity), getString(R.string.SettingsPrivacySecurityInfo)));
@@ -991,6 +992,9 @@ public class SettingsActivity extends BaseFragment implements NotificationCenter
             return;
         }
         switch (item.id) {
+            case 30:
+                presentSettingFragment(new ReGramSettingsActivity());
+                break;
             case 1:
                 presentSettingFragment(new UserInfoActivity());
                 break;
@@ -1145,7 +1149,7 @@ public class SettingsActivity extends BaseFragment implements NotificationCenter
         final Insets systemInsets = AndroidUtilities.getDefaultWindowInsets(insets, false);
         navigationBarHeight = systemInsets.bottom;
         updateActionBarFadeHeight(systemInsets.top);
-        BaseFragmentSimpleGlass.setListViewParams(listView, systemInsets.top, systemInsets.bottom, dp(12), additionNavigationBarHeight);
+        BaseFragmentSimpleGlass.setListViewParams(listView, systemInsets.top, systemInsets.bottom, dp(12), additionNavigationBarHeight + dp(24));
         return WindowInsetsCompat.CONSUMED;
     }
 

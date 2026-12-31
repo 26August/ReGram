@@ -187,7 +187,6 @@ class ChatMessageLinkPreview {
             selector.setBounds((int) AndroidUtilities.rectTmp.left, (int) AndroidUtilities.rectTmp.top, (int) AndroidUtilities.rectTmp.right, (int) AndroidUtilities.rectTmp.bottom);
             selector.draw(canvas);
 
-            cell.linkLine.drawLine(canvas, AndroidUtilities.rectTmp, alpha);
             cell.linkLine.drawLoadingBackground(canvas, AndroidUtilities.rectTmp, rad, rad, rad, alpha);
         }
 

@@ -1396,6 +1396,10 @@ public class ChatAvatarContainer extends FrameLayout implements FactorAnimator.T
         if (avatarImageView != null) {
             avatarImageView.setForUserOrChat(chat, avatarDrawable);
             avatarImageView.setRoundRadius(ChatObject.isForum(chat) ? dp(ChatObject.hasStories(chat) ? 11 : 16) : dp(21));
+            avatarImageView.getImageReceiver().setAvatarShape(
+                ChatObject.isForum(chat) ? Theme.AVATAR_SHAPE_ROUNDED_SQUARE :
+                ChatObject.isChannelAndNotMegaGroup(chat) ? Theme.AVATAR_SHAPE_COOKIE6 :
+                ChatObject.isMegagroup(chat) ? Theme.AVATAR_SHAPE_COOKIE9 : Theme.AVATAR_SHAPE_CIRCLE);
         }
     }
 

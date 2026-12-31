@@ -134,6 +134,39 @@ public class SimpleActionBar extends FrameLayout implements FactorAnimator.Targe
     private boolean animationsAllowed;
     private boolean attached;
 
+    private boolean largeTitle;
+    private TextView actionPill;
+
+    public void setLargeTitle(boolean value) {
+        largeTitle = value;
+        if (titleLayout != null) {
+            for (SimpleTextView view : titleLayout.titleViews) {
+                if (view != null) {
+                    view.setTextSize(28);
+                    view.setGravity(Gravity.LEFT);
+                }
+            }
+        }
+        requestLayout();
+    }
+
+    public void setActionPill(CharSequence text, OnClickListener listener) {
+        if (actionPill == null) {
+            actionPill = new TextView(getContext());
+            actionPill.setGravity(Gravity.CENTER);
+            actionPill.setTypeface(AndroidUtilities.bold());
+            actionPill.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 14);
+            actionPill.setPadding(dp(16), 0, dp(16), 0);
+            addView(actionPill, LayoutHelper.createFrame(LayoutHelper.WRAP_CONTENT, 36, Gravity.TOP | Gravity.RIGHT));
+        }
+        ThemeBind.fillBackground(actionPill, Theme.createRoundRectDrawable(dp(18), Theme.getColor(Theme.key_m3_primaryContainer, resourcesProvider)), ThemeBind.of(Theme.key_m3_primaryContainer), resourcesProvider);
+        ThemeBind.textColor(actionPill, Theme.key_m3_onPrimaryContainer, resourcesProvider);
+        actionPill.setText(text);
+        actionPill.setOnClickListener(listener);
+        actionPill.setVisibility(VISIBLE);
+        requestLayout();
+    }
+
     private int titleColor, subtitleColor, itemsColor, itemsActionModeColor, itemsBackgroundColor, itemsActionModeBackgroundColor;
     private boolean hasCustomTitleColor, hasCustomSubtitleColor, hasCustomItemsColor, hasCustomItemsActionModeColor, hasCustomItemsBackgroundColor, hasCustomItemsActionModeBackgroundColor;
 
@@ -818,15 +851,21 @@ public class SimpleActionBar extends FrameLayout implements FactorAnimator.Targe
 
         final float menuWidth = menu != null && menu.getVisibility() != GONE ? menu.getTargetPillWidth() : 0;
         final float doneSpace = getDoneButtonSpace(true);
+        int pillSpace = 0;
+        if (actionPill != null && actionPill.getVisibility() == VISIBLE) {
+            actionPill.measure(MeasureSpec.makeMeasureSpec(dp(140), MeasureSpec.AT_MOST), MeasureSpec.makeMeasureSpec(dp(36), MeasureSpec.EXACTLY));
+            pillSpace = actionPill.getMeasuredWidth() + dp(12 + 8);
+            setMargins(actionPill, 0, 0, dp(12));
+        }
         measureSideChildren(width, height);
         final int titleLeft = Math.max(hasBack ? dp(64) : dp(18), sideChildrenInsets[0]);
-        final int titleRight = Math.max(menuWidth > 0 || doneSpace > 0 ? (int) (menuWidth + doneSpace) + dp(6 + 12) : dp(18), sideChildrenInsets[1]);
+        final int titleRight = Math.max(menuWidth > 0 || doneSpace > 0 ? (int) (menuWidth + doneSpace) + dp(6 + 12) : dp(18), Math.max(sideChildrenInsets[1], pillSpace));
         titleLayout.setSideInsets(titleLeft, titleRight);
         setMargins(titleLayout, 0, rowTop, 0);
         titleLayout.getLayoutParams().height = rowHeight;
 
         if (menu != null) {
-            setMargins(menu, 0, rowTop, dp(10));
+            setMargins(menu, 0, rowTop, dp(10) + pillSpace);
             menu.getLayoutParams().height = rowHeight;
         }
         if (actionMode != null) {
@@ -2089,7 +2128,7 @@ public class SimpleActionBar extends FrameLayout implements FactorAnimator.Targe
         }
 
         void updateColors() {
-            setBackground(Theme.createSelectorDrawable(itemsBackgroundColor, 1));
+            setBackground(Theme.createRadSelectorDrawable(Theme.getColor(Theme.key_m3_surfaceContainerHigh, resourcesProvider), itemsBackgroundColor, 23, 23));
             if (drawable instanceof BackDrawable) {
                 ((BackDrawable) drawable).setColor(itemsColor);
                 ((BackDrawable) drawable).setRotatedColor(itemsActionModeColor);
@@ -2267,9 +2306,9 @@ public class SimpleActionBar extends FrameLayout implements FactorAnimator.Targe
                 return;
             }
             final SimpleTextView view = new SimpleTextView(getContext());
-            view.setGravity(Gravity.CENTER);
+            view.setGravity(largeTitle ? Gravity.LEFT : Gravity.CENTER);
             view.setTypeface(AndroidUtilities.bold());
-            view.setTextSize(17);
+            view.setTextSize(largeTitle ? 28 : 17);
             view.setTextColor(titleColor);
             view.setEmojiColor(titleColor);
             view.setDrawablePadding(dp(4));
@@ -2439,6 +2478,7 @@ public class SimpleActionBar extends FrameLayout implements FactorAnimator.Targe
          * took the whole width between the insets would center its text there, not in the bar.
          */
         private void measureToText(SimpleTextView view, int available, int maxHeight) {
+            maxHeight = Math.max(maxHeight, largeTitle ? dp(40) : maxHeight);
             final int heightSpec = MeasureSpec.makeMeasureSpec(maxHeight, MeasureSpec.AT_MOST);
             // its text or arrow may have changed since (a laid out view takes them in its old width, shortened): the
             // view's measure cache would give that width back for a spec it has seen
@@ -2467,7 +2507,7 @@ public class SimpleActionBar extends FrameLayout implements FactorAnimator.Targe
                 final int textTop = hasSubtitle
                     ? (rowHeight / 2 - view.getTextHeight()) / 2 + dp(5)
                     : (rowHeight - view.getTextHeight()) / 2;
-                final int l = centeredLeft(width, view.getMeasuredWidth());
+                final int l = largeTitle ? leftInset : centeredLeft(width, view.getMeasuredWidth());
                 final int t = textTop - view.getPaddingTop();
                 view.layout(l, t, l + view.getMeasuredWidth(), t + view.getMeasuredHeight());
             }

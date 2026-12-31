@@ -167,7 +167,11 @@ public class ActionBarPopupWindow extends PopupWindow {
             }
             if (backgroundDrawable != null) {
                 backgroundDrawable.getPadding(bgPaddings);
-                ThemeBind.backgroundColor(this, Theme.key_actionBarDefaultSubmenuBackground, resourcesProvider);
+                ThemeBind.backgroundColor(this, Theme.key_m3_surfaceContainerHigh, resourcesProvider);
+                backgroundColor = Theme.getColor(Theme.key_m3_surfaceContainerHigh, resourcesProvider);
+                backgroundDrawable.setColorFilter(new PorterDuffColorFilter(backgroundColor, PorterDuff.Mode.MULTIPLY));
+                setOutlineProvider(org.telegram.messenger.utils.ViewOutlineProviderImpl.boundsWithPaddingRoundRect(0, dp(24)));
+                setClipToOutline(true);
             }
 
 
@@ -655,7 +659,7 @@ public class ActionBarPopupWindow extends PopupWindow {
             int count = linearLayout.getChildCount();
             for (int a = 0; a < count; a++) {
                 View child = linearLayout.getChildAt(a);
-                child.setBackground(Theme.createRadSelectorDrawable(color, a == 0 ? 6 : 0, a == count - 1 ? 6 : 0));
+                child.setBackground(Theme.createRadSelectorDrawable(color, a == 0 ? 20 : 0, a == count - 1 ? 20 : 0));
             }
         }
 
@@ -682,7 +686,7 @@ public class ActionBarPopupWindow extends PopupWindow {
                 }
                 Object tag = child.getTag(R.id.object_tag);
                 if (child instanceof ActionBarMenuSubItem) {
-                    ((ActionBarMenuSubItem) child).updateSelectorBackground(child == firstVisible || prevGap, child == lastVisible);
+                    ((ActionBarMenuSubItem) child).updateSelectorBackground(child == firstVisible || prevGap, child == lastVisible, 20);
                 }
                 if (tag != null) {
                     prevGap = true;

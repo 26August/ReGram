@@ -62,6 +62,11 @@ public class RadialProgress2 {
     public float overrideCircleAlpha = 1f;
 
     private int backgroundStroke;
+    private boolean drawScallop;
+
+    public void setDrawScallop(boolean value) {
+        drawScallop = value;
+    }
 
     private boolean drawBackground = true;
 
@@ -468,6 +473,14 @@ public class RadialProgress2 {
                 if (currentIcon != MediaActionDrawable.ICON_NONE || wholeAlpha != 0) {
                     if (backgroundStroke != 0) {
                         canvas.drawCircle(centerX, centerY, (circleRadius - AndroidUtilities.dp(3.5f)), circlePaint);
+                    } else if (drawScallop) {
+                        float lobeRadius = circleRadius * 0.86f;
+                        float dist = circleRadius - lobeRadius;
+                        for (int i = 0; i < 8; i++) {
+                            double angle = Math.PI * 2 * i / 8;
+                            canvas.drawCircle(centerX + (float) Math.cos(angle) * dist, centerY + (float) Math.sin(angle) * dist, lobeRadius, circlePaint);
+                        }
+                        canvas.drawCircle(centerX, centerY, circleRadius * 0.94f, circlePaint);
                     } else {
                         canvas.drawCircle(centerX, centerY, circleRadius, circlePaint);
                     }

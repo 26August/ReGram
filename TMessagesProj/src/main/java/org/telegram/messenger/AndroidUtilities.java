@@ -536,7 +536,9 @@ public class AndroidUtilities {
         int i = s.indexOf(query);
         while (i >= 0) {
             try {
-                spannableStringBuilder.setSpan(new ForegroundColorSpanThemable(Theme.key_windowBackgroundWhiteBlueText4, resourcesProvider), i, Math.min(i + query.length(), str.length()), 0);
+                int end = Math.min(i + query.length(), str.length());
+                spannableStringBuilder.setSpan(new android.text.style.BackgroundColorSpan(Theme.getColor(Theme.key_m3_secondaryContainer, resourcesProvider)), i, end, android.text.Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
+                spannableStringBuilder.setSpan(new ForegroundColorSpanThemable(Theme.key_m3_onSecondaryContainer, resourcesProvider), i, end, 0);
             } catch (Exception e) {
                 FileLog.e(e);
             }

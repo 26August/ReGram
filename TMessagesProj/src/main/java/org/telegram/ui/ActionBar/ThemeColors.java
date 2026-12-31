@@ -1816,6 +1816,7 @@ public class ThemeColors {
         colorKeysMap.put(key_m3_surface, "m3Surface");
         colorKeysMap.put(key_m3_onSurface, "m3OnSurface");
         colorKeysMap.put(key_m3_onSurfaceVariant, "m3OnSurfaceVariant");
+        colorKeysMap.put(key_m3_surfaceContainer, "m3SurfaceContainer");
         colorKeysMap.put(key_m3_surfaceContainerHigh, "m3SurfaceContainerHigh");
         colorKeysMap.put(key_m3_surfaceContainerLow, "m3SurfaceContainerLow");
         colorKeysMap.put(key_m3_tertiaryContainer, "m3TertiaryContainer");

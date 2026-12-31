@@ -5843,6 +5843,8 @@ public class Theme {
         colors.put(key_m3_tertiaryContainer, dark ? 0xFF4E3E6E : 0xFFEBDDFF);
         colors.put(key_m3_onTertiaryContainer, dark ? 0xFFEBDDFF : 0xFF4E3E6E);
         colors.put(key_m3_outlineVariant, dark ? 0xFF434654 : 0xFFC3C6D6);
+        colors.put(key_chat_status, dark ? 0xFF6EE7A8 : 0xFF16A34A);
+        colors.put(key_actionBarDefaultSubmenuBackground, dark ? 0xFF272A34 : 0xFFE6E7F5);
         colors.put(key_glass_targetMainTabs, dark ? 0xFF272A34 : 0xFFE6E7F5);
         colors.put(key_glass_targetMainTopPanel, dark ? 0xFF272A34 : 0xFFE6E7F5);
         colors.put(key_glass_tabSelected, dark ? 0xFF444364 : 0xFFE2DFFF);

@@ -68,6 +68,16 @@ public class FragmentSearchField extends FrameLayout implements FactorAnimator.T
     public final EditTextBoldCursor editText;
     private BlurredBackgroundDrawable blurredBackgroundDrawable;
 
+    public void setLeadingBackIcon() {
+        searchIcon.setImageResource(R.drawable.ic_ab_back);
+    }
+
+    public void setLeadingBackIcon(Runnable onClick) {
+        setLeadingBackIcon();
+        searchIcon.setClickable(true);
+        searchIcon.setOnClickListener(v -> onClick.run());
+    }
+
     public FragmentSearchField(Context context, Theme.ResourcesProvider resourcesProvider) {
         super(context);
         this.resourcesProvider = resourcesProvider;
@@ -210,7 +220,7 @@ public class FragmentSearchField extends FrameLayout implements FactorAnimator.T
     }
 
     public void setupBlurredBackground(BlurredBackgroundDrawable drawable) {
-        drawable.setRadius(dp(20));
+        drawable.setRadius(dp(24));
         drawable.setPadding(dp(4));
         blurredBackgroundDrawable = drawable;
     }
@@ -276,13 +286,14 @@ public class FragmentSearchField extends FrameLayout implements FactorAnimator.T
     public void updateColors() {
         final boolean isDark = resourcesProvider != null ? resourcesProvider.isDark() : Theme.isCurrentThemeDark();
         bg = isSectionBackground ?
-            Theme.createRoundRectDrawableShadowed(dp(20), getThemedColor(Theme.key_windowBackgroundWhite)) :
-            Theme.createRoundRectDrawable(dp(20), isWhiteBackground ? getThemedColor(Theme.key_windowBackgroundWhite) : getThemedColor(Theme.key_windowBackgroundWhiteBlackText, isDark ? 0.07f : 0.05f));
-        searchIcon.setColorFilter(getThemedColor(Theme.key_windowBackgroundWhiteBlackText, 0.6f), PorterDuff.Mode.MULTIPLY);
-        closeIcon.setColorFilter(getThemedColor(Theme.key_windowBackgroundWhiteBlackText, 0.6f), PorterDuff.Mode.MULTIPLY);
+            Theme.createRoundRectDrawableShadowed(dp(24), getThemedColor(Theme.key_windowBackgroundWhite)) :
+            Theme.createRoundRectDrawable(dp(24), isWhiteBackground ? getThemedColor(Theme.key_windowBackgroundWhite) : getThemedColor(Theme.key_m3_surfaceContainerHigh));
+        final int iconColor = getThemedColor(Theme.key_m3_onSurfaceVariant);
+        searchIcon.setColorFilter(iconColor, PorterDuff.Mode.MULTIPLY);
+        closeIcon.setColorFilter(getThemedColor(Theme.key_m3_onSurface), PorterDuff.Mode.MULTIPLY);
         closeIcon.setBackground(Theme.createSelectorDrawable(getThemedColor(Theme.key_listSelector), 1, dp(17)));
-        editText.setHintTextColor(getThemedColor(Theme.key_windowBackgroundWhiteBlackText, 0.5f));
-        editText.setTextColor(getThemedColor(Theme.key_windowBackgroundWhiteBlackText));
+        editText.setHintTextColor(getThemedColor(Theme.key_m3_onSurfaceVariant));
+        editText.setTextColor(getThemedColor(Theme.key_m3_onSurface));
         editText.setCursorColor(getThemedColor(Theme.key_groupcreate_cursor));
         if (blurredBackgroundDrawable != null) {
             blurredBackgroundDrawable.updateColors();

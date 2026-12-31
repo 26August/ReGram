@@ -1374,6 +1374,7 @@ public class ThemeActivity extends BaseFragment implements NotificationCenter.No
         lastIsDarkTheme = !Theme.isCurrentThemeDay();
 
         simpleActionBar.setBackButtonImage(R.drawable.ic_ab_back);
+        simpleActionBar.setLargeTitle(true);
         if (currentType == THEME_TYPE_THEMES_BROWSER) {
             simpleActionBar.setTitle(getString("BrowseThemes", R.string.BrowseThemes));
             SimpleActionBarMenu menu = simpleActionBar.createMenu();
@@ -1386,7 +1387,16 @@ public class ThemeActivity extends BaseFragment implements NotificationCenter.No
             sunDrawable.setPlayInDirectionOfCustomEndFrame(true);
             menuItem = menu.addItem(day_night_switch, sunDrawable);
         } else if (currentType == THEME_TYPE_BASIC) {
-            simpleActionBar.setTitle(getString("ChatSettings", R.string.ChatSettings));
+            simpleActionBar.setTitle("Appearance");
+            simpleActionBar.setActionPill("Reset", v -> {
+                if (getParentActivity() == null) {
+                    return;
+                }
+                setBubbleRadius(20, true);
+                if (listAdapter != null) {
+                    listAdapter.notifyItemChanged(bubbleRadiusRow, new Object());
+                }
+            });
             SimpleActionBarMenu menu = simpleActionBar.createMenu();
             menuItem = menu.addItem(0, R.drawable.ic_ab_other);
             menuItem.setContentDescription(getString("AccDescrMoreOptions", R.string.AccDescrMoreOptions));
@@ -1530,6 +1540,7 @@ public class ThemeActivity extends BaseFragment implements NotificationCenter.No
         listView = new RecyclerListView(context);
         listView.setSections();
         listView.setSectionsDrawBackground(true);
+        listView.setSectionsColorKey(Theme.key_m3_surfaceContainer);
         listView.setLayoutManager(layoutManager = new LinearLayoutManager(context, LinearLayoutManager.VERTICAL, false));
         listView.setVerticalScrollBarEnabled(false);
         listView.setAdapter(listAdapter);

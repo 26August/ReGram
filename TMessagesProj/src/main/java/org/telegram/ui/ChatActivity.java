@@ -3836,6 +3836,7 @@ public class ChatActivity extends BaseFragment implements
         actionBar.setAddToContainer(false);
         actionBar.setCastShadows(false);
         actionBar.setBackground(null);
+        actionBar.setItemsCircleBackgroundColor(getThemedColor(Theme.key_m3_surfaceContainerHigh));
         // actionBar.setOccupyStatusBar(false);
         if (inPreviewMode) {
             actionBar.setBackButtonDrawable(null);
@@ -7235,6 +7236,7 @@ public class ChatActivity extends BaseFragment implements
             }
         };
         floatingDateView.setCustomDate((int) (System.currentTimeMillis() / 1000), false, false);
+        floatingDateView.setOverrideBackgroundColor(Theme.key_m3_surfaceContainerHigh);
         floatingDateView.setAlpha(0.0f);
         floatingDateView.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
         floatingDateView.setInvalidateColors(true);
@@ -12232,7 +12234,7 @@ public class ChatActivity extends BaseFragment implements
             }
         });
         pinnedMessageView.setEnabled(!isInPreviewMode());
-        pinnedMessageView.setBackground(Theme.getSelectorDrawable(false));
+        ThemeBind.fillBackground(pinnedMessageView, Theme.createRoundRectDrawable(dp(20), getThemedColor(Theme.key_m3_surfaceContainer)), ThemeBind.of(Theme.key_m3_surfaceContainer), getResourceProvider());
 
         pinnedLineView = new PinnedLineView(getContext(), themeDelegate);
         pinnedMessageView.addView(pinnedLineView, LayoutHelper.createFrame(3, 48, Gravity.LEFT | Gravity.TOP, 13, 0, 0, 0));
@@ -12318,20 +12320,20 @@ public class ChatActivity extends BaseFragment implements
 
         pinnedListButton = new ImageView(getContext());
         pinnedListButton.setImageResource(R.drawable.msg_pinnedlist);
-        ThemeBind.colorFilter(pinnedListButton, Theme.key_chat_topPanelClose, getResourceProvider(), PorterDuff.Mode.MULTIPLY);
+        ThemeBind.colorFilter(pinnedListButton, Theme.key_m3_onSecondaryContainer, getResourceProvider(), PorterDuff.Mode.MULTIPLY);
         pinnedListButton.setScaleType(ImageView.ScaleType.CENTER);
         pinnedListButton.setContentDescription(LocaleController.getString(R.string.AccPinnedMessagesList));
         pinnedListButton.setVisibility(View.INVISIBLE);
         pinnedListButton.setAlpha(0.0f);
         pinnedListButton.setScaleX(0.4f);
         pinnedListButton.setScaleY(0.4f);
-        ThemeBind.selectorBackground(pinnedListButton, Theme.createSelectorDrawable(getThemedColor(Theme.key_inappPlayerClose) & 0x19ffffff), null, ThemeBind.alpha(Theme.key_inappPlayerClose, 0x19), getResourceProvider());
+        ThemeBind.fillBackground(pinnedListButton, new android.graphics.drawable.InsetDrawable(Theme.createRoundRectDrawable(dp(18), getThemedColor(Theme.key_m3_secondaryContainer)), 0, dp(6), 0, dp(6)), ThemeBind.of(Theme.key_m3_secondaryContainer), getResourceProvider());
         pinnedMessageView.addView(pinnedListButton, LayoutHelper.createFrame(36, 48, Gravity.RIGHT | Gravity.TOP, 0, 0, 7, 0));
         pinnedListButton.setOnClickListener(v -> openPinnedMessagesList(false));
 
         closePinned = new ImageView(getContext());
         closePinned.setImageResource(R.drawable.miniplayer_close);
-        ThemeBind.colorFilter(closePinned, Theme.key_chat_topPanelClose, getResourceProvider(), PorterDuff.Mode.MULTIPLY);
+        ThemeBind.colorFilter(closePinned, Theme.key_m3_onSurfaceVariant, getResourceProvider(), PorterDuff.Mode.MULTIPLY);
         closePinned.setScaleType(ImageView.ScaleType.CENTER);
         closePinned.setVisibility(View.GONE);
         closePinned.setContentDescription(LocaleController.getString(R.string.Close));
@@ -12345,6 +12347,7 @@ public class ChatActivity extends BaseFragment implements
 
         ThemeBind.selectorBackground(closePinned, Theme.createSelectorDrawable(getThemedColor(Theme.key_inappPlayerClose) & 0x19ffffff, 1, AndroidUtilities.dp(14)), null, ThemeBind.alpha(Theme.key_inappPlayerClose, 0x19), getResourceProvider());
         pinnedMessageView.addView(closePinned, LayoutHelper.createFrame(36, 48, Gravity.RIGHT | Gravity.TOP, 0, 0, 2, 0));
+        ThemeBind.selectorBackground(closePinned, Theme.createRadSelectorDrawable(getThemedColor(Theme.key_m3_surfaceContainerHigh), getThemedColor(Theme.key_listSelector), 18, 18), ThemeBind.of(Theme.key_m3_surfaceContainerHigh), ThemeBind.of(Theme.key_listSelector), getResourceProvider());
         closePinned.setOnClickListener(v -> {
             if (getParentActivity() == null) {
                 return;

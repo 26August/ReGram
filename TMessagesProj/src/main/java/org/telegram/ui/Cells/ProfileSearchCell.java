@@ -957,6 +957,15 @@ public class ProfileSearchCell extends BaseCell implements NotificationCenter.No
         postInvalidate();
     }
 
+    private boolean searchCard;
+    private final Paint searchCardPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
+    private final Paint searchChevronPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
+
+    public ProfileSearchCell setSearchCard(boolean value) {
+        searchCard = value;
+        return this;
+    }
+
     private PremiumGradient.PremiumGradientTools premiumGradient;
     private Drawable lockDrawable;
 
@@ -964,6 +973,19 @@ public class ProfileSearchCell extends BaseCell implements NotificationCenter.No
     protected void onDraw(Canvas canvas) {
         if (user == null && chat == null && encryptedChat == null && contact == null) {
             return;
+        }
+        if (searchCard) {
+            searchCardPaint.setColor(Theme.getColor(Theme.key_m3_surfaceContainer, resourcesProvider));
+            rect.set(dp(8), dp(3), getMeasuredWidth() - dp(8), getMeasuredHeight() - dp(3));
+            canvas.drawRoundRect(rect, dp(20), dp(20), searchCardPaint);
+            searchChevronPaint.setColor(Theme.getColor(Theme.key_m3_onSurfaceVariant, resourcesProvider));
+            searchChevronPaint.setStyle(Paint.Style.STROKE);
+            searchChevronPaint.setStrokeWidth(dp(2));
+            searchChevronPaint.setStrokeCap(Paint.Cap.ROUND);
+            searchChevronPaint.setStrokeJoin(Paint.Join.ROUND);
+            float cx = getMeasuredWidth() - dp(20), cy = getMeasuredHeight() / 2f;
+            canvas.drawLine(cx - dp(3), cy - dp(5), cx + dp(2), cy, searchChevronPaint);
+            canvas.drawLine(cx + dp(2), cy, cx - dp(3), cy + dp(5), searchChevronPaint);
         }
 
         if (useSeparator) {

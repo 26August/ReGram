@@ -448,6 +448,8 @@ public class DialogCell extends BaseCell implements StoriesListPlaceProvider.Ava
     private int currentAccount;
     private CustomDialog customDialog;
     private long currentDialogId;
+    private final Paint searchCardPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
+    private final Paint searchChevronPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
     private String customMessage;
     private int currentDialogFolderId;
     private long currentDialogCommunityId;
@@ -3891,6 +3893,19 @@ public class DialogCell extends BaseCell implements StoriesListPlaceProvider.Ava
         }
         if (!visibleOnScreen) {
             return;
+        }
+        if (!isDialogCell && currentDialogId != 0) {
+            searchCardPaint.setColor(getThemedColor(Theme.key_m3_surfaceContainer));
+            rect.set(dp(8), dp(3), getMeasuredWidth() - dp(8), getMeasuredHeight() - dp(3));
+            canvas.drawRoundRect(rect, dp(20), dp(20), searchCardPaint);
+            searchChevronPaint.setColor(getThemedColor(Theme.key_m3_onSurfaceVariant));
+            searchChevronPaint.setStyle(Paint.Style.STROKE);
+            searchChevronPaint.setStrokeWidth(dp(2));
+            searchChevronPaint.setStrokeCap(Paint.Cap.ROUND);
+            searchChevronPaint.setStrokeJoin(Paint.Join.ROUND);
+            float cx = getMeasuredWidth() - dp(20), cy = getMeasuredHeight() / 2f;
+            canvas.drawLine(cx - dp(3), cy - dp(5), cx + dp(2), cy, searchChevronPaint);
+            canvas.drawLine(cx + dp(2), cy, cx - dp(3), cy + dp(5), searchChevronPaint);
         }
 
         boolean needInvalidate = false;
