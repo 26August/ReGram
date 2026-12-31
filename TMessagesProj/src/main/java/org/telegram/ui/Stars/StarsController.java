@@ -19,10 +19,6 @@ import android.view.View;
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 
-import com.android.billingclient.api.BillingClient;
-import com.android.billingclient.api.BillingFlowParams;
-import com.android.billingclient.api.ProductDetails;
-import com.android.billingclient.api.QueryProductDetailsParams;
 
 import org.json.JSONObject;
 import org.telegram.SQLite.SQLiteCursor;
@@ -320,16 +316,11 @@ public class StarsController {
         optionsLoading = true;
         ConnectionsManager.getInstance(currentAccount).sendRequest(new TLMethod_payments_getStarsTopupOptions(), (res, err) -> AndroidUtilities.runOnUIThread(() -> {
             ArrayList<TLGen_StarsTopupOption> loadedOptions = new ArrayList<>();
-            ArrayList<TLGen_StarsTopupOption> toLoadStorePrice = new ArrayList<>();
             if (res instanceof Vector) {
                 for (Object object : ((Vector) res).objects) {
                     if (object instanceof TLGen_StarsTopupOption) {
                         TLGen_StarsTopupOption option = (TLGen_StarsTopupOption) object;
                         loadedOptions.add(option);
-                        if (option.store_product != null && !BuildVars.useInvoiceBilling()) {
-                            toLoadStorePrice.add(option);
-                            option.loadingStorePrice = true;
-                        }
                     }
                 }
                 optionsLoaded = true;
@@ -337,59 +328,6 @@ public class StarsController {
             options = loadedOptions;
             optionsLoading = false;
             NotificationCenter.getInstance(currentAccount).postNotificationName(NotificationCenter.starOptionsLoaded);
-            if (!toLoadStorePrice.isEmpty()) {
-                Runnable fetchStorePrices = () -> {
-                    ArrayList<QueryProductDetailsParams.Product> productQueries = new ArrayList<>();
-                    for (int i = 0; i < toLoadStorePrice.size(); ++i) {
-                        productQueries.add(
-                            QueryProductDetailsParams.Product.newBuilder()
-                                .setProductType(BillingClient.ProductType.INAPP)
-                                .setProductId(toLoadStorePrice.get(i).store_product)
-                                .build()
-                        );
-                    }
-                    BillingController.getInstance().queryProductDetails(productQueries, (result, list) -> AndroidUtilities.runOnUIThread(() -> {
-                        if (result.getResponseCode() != BillingClient.BillingResponseCode.OK) {
-                            bulletinError("BILLING_" + BillingController.getResponseCodeString(result.getResponseCode()));
-                            return;
-                        }
-                        if (list != null) {
-                            for (int i = 0; i < list.size(); ++i) {
-                                ProductDetails productDetails = list.get(i);
-                                TLGen_StarsTopupOption option = null;
-                                for (int j = 0; j < toLoadStorePrice.size(); ++j) {
-                                    if (toLoadStorePrice.get(j).store_product.equals(productDetails.getProductId())) {
-                                        option = toLoadStorePrice.get(j);
-                                        break;
-                                    }
-                                }
-                                if (option == null) continue;
-
-                                ProductDetails.OneTimePurchaseOfferDetails offerDetails = productDetails.getOneTimePurchaseOfferDetails();
-                                if (offerDetails != null) {
-                                    option.currency = offerDetails.getPriceCurrencyCode();
-                                    option.amount = (long) ((offerDetails.getPriceAmountMicros() / Math.pow(10, 6)) * Math.pow(10, BillingController.getInstance().getCurrencyExp(option.currency)));
-                                    option.loadingStorePrice = false;
-                                }
-                            }
-                        }
-                        if (options != null) {
-                            for (int i = 0; i < options.size(); ++i) {
-                                TLGen_StarsTopupOption option = options.get(i);
-                                if (option != null && option.loadingStorePrice) {
-                                    option.missingStorePrice = true;
-                                }
-                            }
-                        }
-                        NotificationCenter.getInstance(currentAccount).postNotificationName(NotificationCenter.starOptionsLoaded);
-                    }));
-                };
-                if (!BillingController.getInstance().isReady()) {
-                    BillingController.getInstance().whenSetuped(fetchStorePrices);
-                } else {
-                    fetchStorePrices.run();
-                }
-            }
         }));
         return options;
     }
@@ -407,16 +345,11 @@ public class StarsController {
         TLMethod_payments_getStarsGiftOptions req = new TLMethod_payments_getStarsGiftOptions();
         ConnectionsManager.getInstance(currentAccount).sendRequest(req, (res, err) -> AndroidUtilities.runOnUIThread(() -> {
             ArrayList<TLGen_StarsGiftOption> loadedOptions = new ArrayList<>();
-            ArrayList<TLGen_StarsGiftOption> toLoadStorePrice = new ArrayList<>();
             if (res instanceof Vector) {
                 for (Object object : ((Vector) res).objects) {
                     if (object instanceof TLGen_StarsGiftOption) {
                         TLGen_StarsGiftOption option = (TLGen_StarsGiftOption) object;
                         loadedOptions.add(option);
-                        if (option.store_product != null && !BuildVars.useInvoiceBilling()) {
-                            toLoadStorePrice.add(option);
-                            option.loadingStorePrice = true;
-                        }
                     }
                 }
                 giftOptionsLoaded = true;
@@ -424,59 +357,6 @@ public class StarsController {
             giftOptions = loadedOptions;
             giftOptionsLoading = false;
             NotificationCenter.getInstance(currentAccount).postNotificationName(NotificationCenter.starGiftOptionsLoaded);
-            if (!toLoadStorePrice.isEmpty()) {
-                Runnable fetchStorePrices = () -> {
-                    ArrayList<QueryProductDetailsParams.Product> productQueries = new ArrayList<>();
-                    for (int i = 0; i < toLoadStorePrice.size(); ++i) {
-                        productQueries.add(
-                                QueryProductDetailsParams.Product.newBuilder()
-                                        .setProductType(BillingClient.ProductType.INAPP)
-                                        .setProductId(toLoadStorePrice.get(i).store_product)
-                                        .build()
-                        );
-                    }
-                    BillingController.getInstance().queryProductDetails(productQueries, (result, list) -> AndroidUtilities.runOnUIThread(() -> {
-                        if (result.getResponseCode() != BillingClient.BillingResponseCode.OK) {
-                            bulletinError("BILLING_" + BillingController.getResponseCodeString(result.getResponseCode()));
-                            return;
-                        }
-                        if (list != null) {
-                            for (int i = 0; i < list.size(); ++i) {
-                                ProductDetails productDetails = list.get(i);
-                                TLGen_StarsGiftOption option = null;
-                                for (int j = 0; j < toLoadStorePrice.size(); ++j) {
-                                    if (toLoadStorePrice.get(j).store_product.equals(productDetails.getProductId())) {
-                                        option = toLoadStorePrice.get(j);
-                                        break;
-                                    }
-                                }
-                                if (option == null) continue;
-
-                                ProductDetails.OneTimePurchaseOfferDetails offerDetails = productDetails.getOneTimePurchaseOfferDetails();
-                                if (offerDetails != null) {
-                                    option.currency = offerDetails.getPriceCurrencyCode();
-                                    option.amount = (long) ((offerDetails.getPriceAmountMicros() / Math.pow(10, 6)) * Math.pow(10, BillingController.getInstance().getCurrencyExp(option.currency)));
-                                    option.loadingStorePrice = false;
-                                }
-                            }
-                        }
-                        if (giftOptions != null) {
-                            for (int i = 0; i < giftOptions.size(); ++i) {
-                                TLGen_StarsGiftOption option = giftOptions.get(i);
-                                if (option != null && option.loadingStorePrice) {
-                                    option.missingStorePrice = true;
-                                }
-                            }
-                        }
-                        NotificationCenter.getInstance(currentAccount).postNotificationName(NotificationCenter.starGiftOptionsLoaded);
-                    }));
-                };
-                if (!BillingController.getInstance().isReady()) {
-                    BillingController.getInstance().whenSetuped(fetchStorePrices);
-                } else {
-                    fetchStorePrices.run();
-                }
-            }
         }));
         return giftOptions;
     }
@@ -494,16 +374,11 @@ public class StarsController {
         TLMethod_payments_getStarsGiveawayOptions req = new TLMethod_payments_getStarsGiveawayOptions();
         ConnectionsManager.getInstance(currentAccount).sendRequest(req, (res, err) -> AndroidUtilities.runOnUIThread(() -> {
             ArrayList<TLGen_StarsGiveawayOption> loadedOptions = new ArrayList<>();
-            ArrayList<TLGen_StarsGiveawayOption> toLoadStorePrice = new ArrayList<>();
             if (res instanceof Vector) {
                 for (Object object : ((Vector) res).objects) {
                     if (object instanceof TLGen_StarsGiveawayOption) {
                         TLGen_StarsGiveawayOption option = (TLGen_StarsGiveawayOption) object;
                         loadedOptions.add(option);
-                        if (option.store_product != null && !BuildVars.useInvoiceBilling()) {
-                            toLoadStorePrice.add(option);
-                            option.loadingStorePrice = true;
-                        }
                     }
                 }
                 giveawayOptionsLoaded = true;
@@ -511,59 +386,6 @@ public class StarsController {
             giveawayOptions = loadedOptions;
             giveawayOptionsLoading = false;
             NotificationCenter.getInstance(currentAccount).postNotificationName(NotificationCenter.starGiveawayOptionsLoaded);
-            if (!toLoadStorePrice.isEmpty()) {
-                Runnable fetchStorePrices = () -> {
-                    ArrayList<QueryProductDetailsParams.Product> productQueries = new ArrayList<>();
-                    for (int i = 0; i < toLoadStorePrice.size(); ++i) {
-                        productQueries.add(
-                            QueryProductDetailsParams.Product.newBuilder()
-                                .setProductType(BillingClient.ProductType.INAPP)
-                                .setProductId(toLoadStorePrice.get(i).store_product)
-                                .build()
-                        );
-                    }
-                    BillingController.getInstance().queryProductDetails(productQueries, (result, list) -> AndroidUtilities.runOnUIThread(() -> {
-                        if (result.getResponseCode() != BillingClient.BillingResponseCode.OK) {
-                            bulletinError("BILLING_" + BillingController.getResponseCodeString(result.getResponseCode()));
-                            return;
-                        }
-                        if (list != null) {
-                            for (int i = 0; i < list.size(); ++i) {
-                                ProductDetails productDetails = list.get(i);
-                                TLGen_StarsGiveawayOption option = null;
-                                for (int j = 0; j < toLoadStorePrice.size(); ++j) {
-                                    if (toLoadStorePrice.get(j).store_product.equals(productDetails.getProductId())) {
-                                        option = toLoadStorePrice.get(j);
-                                        break;
-                                    }
-                                }
-                                if (option == null) continue;
-
-                                ProductDetails.OneTimePurchaseOfferDetails offerDetails = productDetails.getOneTimePurchaseOfferDetails();
-                                if (offerDetails != null) {
-                                    option.currency = offerDetails.getPriceCurrencyCode();
-                                    option.amount = (long) ((offerDetails.getPriceAmountMicros() / Math.pow(10, 6)) * Math.pow(10, BillingController.getInstance().getCurrencyExp(option.currency)));
-                                    option.loadingStorePrice = false;
-                                }
-                            }
-                        }
-                        if (giveawayOptions != null) {
-                            for (int i = 0; i < giveawayOptions.size(); ++i) {
-                                TLGen_StarsGiveawayOption option = giveawayOptions.get(i);
-                                if (option != null && option.loadingStorePrice) {
-                                    option.missingStorePrice = true;
-                                }
-                            }
-                        }
-                        NotificationCenter.getInstance(currentAccount).postNotificationName(NotificationCenter.starGiveawayOptionsLoaded);
-                    }));
-                };
-                if (!BillingController.getInstance().isReady()) {
-                    BillingController.getInstance().whenSetuped(fetchStorePrices);
-                } else {
-                    fetchStorePrices.run();
-                }
-            }
         }));
         return giveawayOptions;
     }
@@ -873,59 +695,6 @@ public class StarsController {
 
             return;
         }
-
-        if (!BillingController.getInstance().isReady()) {
-            if (whenDone != null) {
-                whenDone.run(false, "INVOICE DISABLED");
-            }
-            return;
-        }
-
-        final TLGen_InputStorePaymentPurpose_inputStorePaymentStarsTopup payload = new TLGen_InputStorePaymentPurpose_inputStorePaymentStarsTopup();
-        payload.stars = option.stars;
-        payload.currency = option.currency;
-        payload.amount = option.amount;
-        QueryProductDetailsParams.Product product = QueryProductDetailsParams.Product.newBuilder()
-                .setProductType(BillingClient.ProductType.INAPP)
-                .setProductId(option.store_product)
-                .build();
-        FileLog.d("StarsController.buy starts queryProductDetails");
-        BillingController.getInstance().queryProductDetails(Arrays.asList(product), (billingResult, list) -> AndroidUtilities.runOnUIThread(() -> {
-            if (list.isEmpty()) {
-                FileLog.d("StarsController.buy queryProductDetails done: no products");
-                AndroidUtilities.runOnUIThread(() -> whenDone.run(false, "PRODUCT_NOT_FOUND"));
-                return;
-            }
-
-            ProductDetails productDetails = list.get(0);
-            ProductDetails.OneTimePurchaseOfferDetails offerDetails = productDetails.getOneTimePurchaseOfferDetails();
-            if (offerDetails == null) {
-                FileLog.d("StarsController.buy queryProductDetails done: no details");
-                AndroidUtilities.runOnUIThread(() -> whenDone.run(false, "PRODUCT_NO_ONETIME_OFFER_DETAILS"));
-                return;
-            }
-
-            payload.currency = offerDetails.getPriceCurrencyCode();
-            payload.amount = (long) ((offerDetails.getPriceAmountMicros() / Math.pow(10, 6)) * Math.pow(10, BillingController.getInstance().getCurrencyExp(option.currency)));
-
-            BillingController.getInstance().addResultListener(productDetails.getProductId(), billingResult1 -> {
-                final boolean success = billingResult1.getResponseCode() == BillingClient.BillingResponseCode.OK;
-                final String error = success ? null : BillingController.getResponseCodeString(billingResult1.getResponseCode());
-                FileLog.d("StarsController.buy onResult " + success + " " + error);
-                AndroidUtilities.runOnUIThread(() -> whenDone.run(success, error));
-            });
-            BillingController.getInstance().setOnCanceled(() -> {
-                FileLog.d("StarsController.buy onCanceled");
-                AndroidUtilities.runOnUIThread(() -> whenDone.run(false, null));
-            });
-            FileLog.d("StarsController.buy launchBillingFlow");
-            BillingController.getInstance().launchBillingFlow(
-                    activity, AccountInstance.getInstance(UserConfig.selectedAccount), payload,
-                    Collections.singletonList(BillingFlowParams.ProductDetailsParams.newBuilder()
-                            .setProductDetails(list.get(0))
-                            .build())
-            );
-        }));
     }
 
     public void buyGift(Activity activity, TLGen_StarsGiftOption option, long user_id, Utilities.Callback2<Boolean, String> whenDone) {
@@ -1009,61 +778,6 @@ public class StarsController {
             return;
         }
 
-        TLGen_InputStorePaymentPurpose_inputStorePaymentStarsGift payload = new TLGen_InputStorePaymentPurpose_inputStorePaymentStarsGift();
-        payload.stars = option.stars;
-        payload.currency = option.currency;
-        payload.amount = option.amount;
-        payload.user_id = MessagesController.getInstance(currentAccount).getInputUser(user_id);
-
-        QueryProductDetailsParams.Product product = QueryProductDetailsParams.Product.newBuilder()
-                .setProductType(BillingClient.ProductType.INAPP)
-                .setProductId(option.store_product)
-                .build();
-        BillingController.getInstance().queryProductDetails(Arrays.asList(product), (billingResult, list) -> AndroidUtilities.runOnUIThread(() -> {
-            if (list.isEmpty()) {
-                AndroidUtilities.runOnUIThread(() -> whenDone.run(false, "PRODUCT_NOT_FOUND"));
-                return;
-            }
-
-            ProductDetails productDetails = list.get(0);
-            ProductDetails.OneTimePurchaseOfferDetails offerDetails = productDetails.getOneTimePurchaseOfferDetails();
-            if (offerDetails == null) {
-                AndroidUtilities.runOnUIThread(() -> whenDone.run(false, "PRODUCT_NO_ONETIME_OFFER_DETAILS"));
-                return;
-            }
-
-            payload.currency = offerDetails.getPriceCurrencyCode();
-            payload.amount = (long) ((offerDetails.getPriceAmountMicros() / Math.pow(10, 6)) * Math.pow(10, BillingController.getInstance().getCurrencyExp(option.currency)));
-
-            TLMethod_payments_canPurchaseStore checkReq = new TLMethod_payments_canPurchaseStore();
-            checkReq.purpose = payload;
-            ConnectionsManager.getInstance(currentAccount).sendRequest(checkReq, (res, err) -> AndroidUtilities.runOnUIThread(() -> {
-                if (TLGen_Bool.boolTrue.is(res)) {
-                    BillingController.getInstance().addResultListener(productDetails.getProductId(), billingResult1 -> {
-                        final boolean success = billingResult.getResponseCode() == BillingClient.BillingResponseCode.OK;
-                        final String error = success ? null : BillingController.getResponseCodeString(billingResult.getResponseCode());
-                        AndroidUtilities.runOnUIThread(() -> whenDone.run(success, error));
-                    });
-                    BillingController.getInstance().setOnCanceled(() -> {
-                        AndroidUtilities.runOnUIThread(() -> whenDone.run(false, null));
-                    });
-                    BillingController.getInstance().launchBillingFlow(
-                            activity, AccountInstance.getInstance(UserConfig.selectedAccount), payload,
-                            Collections.singletonList(BillingFlowParams.ProductDetailsParams.newBuilder()
-                                    .setProductDetails(list.get(0))
-                                    .build())
-                    );
-                } else if (TLGen_Bool.boolFalse.is(res)) {
-                    if (whenDone != null) {
-                        whenDone.run(false, "PURCHASE_FORBIDDEN");
-                    }
-                } else {
-                    if (whenDone != null) {
-                        whenDone.run(false, err != null ? err.text : "SERVER_ERROR");
-                    }
-                }
-            }));
-        }));
     }
 
     public void buyGiveaway(
@@ -1180,52 +894,6 @@ public class StarsController {
             return;
         }
 
-        QueryProductDetailsParams.Product product = QueryProductDetailsParams.Product.newBuilder()
-                .setProductType(BillingClient.ProductType.INAPP)
-                .setProductId(option.store_product)
-                .build();
-        BillingController.getInstance().queryProductDetails(Arrays.asList(product), (billingResult, list) -> AndroidUtilities.runOnUIThread(() -> {
-            if (list.isEmpty()) {
-                AndroidUtilities.runOnUIThread(() -> whenDone.run(false, "PRODUCT_NOT_FOUND"));
-                return;
-            }
-
-            ProductDetails productDetails = list.get(0);
-            ProductDetails.OneTimePurchaseOfferDetails offerDetails = productDetails.getOneTimePurchaseOfferDetails();
-            if (offerDetails == null) {
-                AndroidUtilities.runOnUIThread(() -> whenDone.run(false, "PRODUCT_NO_ONETIME_OFFER_DETAILS"));
-                return;
-            }
-
-            TLMethod_payments_canPurchaseStore checkReq = new TLMethod_payments_canPurchaseStore();
-            checkReq.purpose = payload;
-            ConnectionsManager.getInstance(currentAccount).sendRequest(checkReq, (res, err) -> AndroidUtilities.runOnUIThread(() -> {
-                if (TLGen_Bool.boolTrue.is(res)) {
-                    BillingController.getInstance().addResultListener(productDetails.getProductId(), billingResult1 -> {
-                        final boolean success = billingResult.getResponseCode() == BillingClient.BillingResponseCode.OK;
-                        final String error = success ? null : BillingController.getResponseCodeString(billingResult.getResponseCode());
-                        AndroidUtilities.runOnUIThread(() -> whenDone.run(success, error));
-                    });
-                    BillingController.getInstance().setOnCanceled(() -> {
-                        AndroidUtilities.runOnUIThread(() -> whenDone.run(false, null));
-                    });
-                    BillingController.getInstance().launchBillingFlow(
-                            activity, AccountInstance.getInstance(UserConfig.selectedAccount), payload,
-                            Collections.singletonList(BillingFlowParams.ProductDetailsParams.newBuilder()
-                                    .setProductDetails(list.get(0))
-                                    .build())
-                    );
-                } else if (TLGen_Bool.boolFalse.is(res)) {
-                    if (whenDone != null) {
-                        whenDone.run(false, "PURCHASE_FORBIDDEN");
-                    }
-                } else {
-                    if (whenDone != null) {
-                        whenDone.run(false, err != null ? err.text : "SERVER_ERROR");
-                    }
-                }
-            }));
-        }));
     }
 
     public Runnable pay(MessageObject messageObject, Runnable whenShown) {

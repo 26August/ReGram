@@ -146,9 +146,6 @@ import androidx.recyclerview.widget.RecyclerView;
 import androidx.viewpager.widget.ViewPager;
 
 import com.android.internal.telephony.ITelephony;
-import com.google.android.gms.auth.api.phone.SmsRetriever;
-import com.google.android.gms.auth.api.phone.SmsRetrieverClient;
-import com.google.android.gms.tasks.Task;
 
 import org.telegram.PhoneFormat.PhoneFormat;
 import org.telegram.messenger.browser.Browser;
@@ -1884,6 +1881,9 @@ public class AndroidUtilities {
 
     public static boolean isMapsInstalled(BaseFragment fragment) {
         String pkg = ApplicationLoader.getMapsProvider().getMapsAppPackageName();
+        if (TextUtils.isEmpty(pkg)) {
+            return true;
+        }
         try {
             ApplicationLoader.applicationContext.getPackageManager().getApplicationInfo(pkg, 0);
             return true;
@@ -2564,15 +2564,8 @@ public class AndroidUtilities {
             waitingForSms = value;
             try {
                 if (waitingForSms) {
-                    SmsReceiver.onRetrieverStart();
-                    SmsRetrieverClient client = SmsRetriever.getClient(ApplicationLoader.applicationContext);
-                    Task<Void> task = client.startSmsRetriever();
-                    task.addOnSuccessListener(aVoid -> {
-                        if (BuildVars.DEBUG_VERSION) {
-                            FileLog.d("sms listener registered");
-                        }
-                    });
-                    task.addOnFailureListener(SmsReceiver::onRetrieverError);
+                    // ponytail: GMS SMS Retriever removed; show the code entry form for manual typing.
+                    SmsReceiver.onRetrieverError(new UnsupportedOperationException("SMS Retriever unavailable"));
                 }
             } catch (Throwable e) {
                 FileLog.e(e);

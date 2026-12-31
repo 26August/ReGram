@@ -12,8 +12,6 @@ import androidx.annotation.IntDef;
 import androidx.annotation.Keep;
 import androidx.collection.LongSparseArray;
 
-import com.google.android.gms.common.ConnectionResult;
-import com.google.android.gms.common.GoogleApiAvailability;
 import com.google.firebase.FirebaseApp;
 import com.google.firebase.messaging.FirebaseMessaging;
 
@@ -1860,14 +1858,38 @@ public class PushListenerController {
         public boolean hasServices() {
             if (hasServices == null) {
                 try {
-                    int resultCode = GoogleApiAvailability.getInstance().isGooglePlayServicesAvailable(ApplicationLoader.applicationContext);
-                    hasServices = resultCode == ConnectionResult.SUCCESS;
+                    ApplicationLoader.applicationContext.getPackageManager().getPackageInfo("com.google.android.gms", 0);
+                    hasServices = true;
                 } catch (Exception e) {
-                    FileLog.e(e);
                     hasServices = false;
                 }
             }
             return hasServices;
+        }
+    }
+
+    public final static class NoPushListenerServiceProvider implements IPushListenerServiceProvider {
+        public final static NoPushListenerServiceProvider INSTANCE = new NoPushListenerServiceProvider();
+
+        private NoPushListenerServiceProvider() {}
+
+        @Override
+        public String getLogTitle() {
+            return "None";
+        }
+
+        @Override
+        public int getPushType() {
+            return PUSH_TYPE_FIREBASE;
+        }
+
+        @Override
+        public void onRequestPushToken() {
+        }
+
+        @Override
+        public boolean hasServices() {
+            return false;
         }
     }
 }
