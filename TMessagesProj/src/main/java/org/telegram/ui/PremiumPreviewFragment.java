@@ -1227,7 +1227,7 @@ public class PremiumPreviewFragment extends BaseFragment implements Notification
 
                 return getString(R.string.SubscribeToPremiumNoPrice);
             }
-
+            return getString(R.string.SubscribeToPremiumNoPrice);
         } else {
             final boolean isPremium = UserConfig.getInstance(currentAccount).isPremium();
             final boolean isManyYearsTier = tier.getMonths() > 12 && tier.getMonths() % 12 == 0;
