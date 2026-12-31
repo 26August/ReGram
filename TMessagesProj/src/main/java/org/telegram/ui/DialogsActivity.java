@@ -2913,6 +2913,7 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
         if (dialogStoriesCell != null) {
             dialogStoriesCell.updateStatus(user, animated);
         }
+        updateChatsSubtitle();
         if (statusDrawable == null || actionBar == null) {
             return;
         }
@@ -3377,6 +3378,11 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
 
         searchItem.setSearchFieldHint(getString(R.string.Search));
         searchItem.setContentDescription(getString(R.string.Search));
+        if (hasMainTabs && initialDialogsType == DIALOGS_TYPE_DEFAULT && folderId == 0 && communityId == 0 && !onlySelect) {
+            searchItem.setVisibility(View.VISIBLE);
+            searchItem.setBackgroundDrawable(Theme.createRoundRectDrawable(dp(18), getThemedColor(Theme.key_m3_surfaceContainerHigh)));
+            searchItem.setIconColor(getThemedColor(Theme.key_m3_onSurface));
+        }
         if (onlySelect) {
             actionBar.setBackButtonImage(R.drawable.ic_ab_back);
             if (initialDialogsType == DIALOGS_TYPE_BOT_SELECT_VERIFY) {
@@ -3434,17 +3440,23 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
                 communityAvatarImage.setForUserOrChat(community, communityAvatarDrawable);
                 actionBar.addView(communityAvatarImage, LayoutHelper.createFrame(32, 32, Gravity.BOTTOM | Gravity.LEFT, 58, 0, 0, 12f));
             } else {
-                statusDrawable = new AnimatedEmojiDrawable.SwapAnimatedEmojiDrawable(null, dp(26));
-                statusDrawable.center = true;
-                logoDrawable = context.getResources().getDrawable(R.drawable.telegram_logo_2).mutate();
-                logoDrawable.setBounds(0, dp(2), logoDrawable.getIntrinsicWidth(), dp(2) + logoDrawable.getIntrinsicHeight());
-                // a new drawable (also when the view is recreated after a theme switch made elsewhere): remember its tint, the
-                // theme hook only recolors when the color differs from the last one applied
-                logoDrawable.setColorFilter(lastLogoDrawableColor = getThemedColor(Theme.key_telegram_color_dialogsLogo), PorterDuff.Mode.MULTIPLY);
-                SpannableStringBuilder ssb = new SpannableStringBuilder(getString(R.string.AppName));
-                ssb.setSpan(new ImageSpan(logoDrawable), 0, ssb.length(), Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
-                actionBar.setTitle(ssb, statusDrawable);
-                updateStatus(UserConfig.getInstance(currentAccount).getCurrentUser(), false);
+                if (hasMainTabs && initialDialogsType == DIALOGS_TYPE_DEFAULT && !onlySelect) {
+                    actionBar.setTitle(getString(R.string.Chats));
+                    actionBar.setSubtitleColor(getThemedColor(Theme.key_m3_onSurfaceVariant));
+                    updateChatsSubtitle();
+                } else {
+                    statusDrawable = new AnimatedEmojiDrawable.SwapAnimatedEmojiDrawable(null, dp(26));
+                    statusDrawable.center = true;
+                    logoDrawable = context.getResources().getDrawable(R.drawable.telegram_logo_2).mutate();
+                    logoDrawable.setBounds(0, dp(2), logoDrawable.getIntrinsicWidth(), dp(2) + logoDrawable.getIntrinsicHeight());
+                    // a new drawable (also when the view is recreated after a theme switch made elsewhere): remember its tint, the
+                    // theme hook only recolors when the color differs from the last one applied
+                    logoDrawable.setColorFilter(lastLogoDrawableColor = getThemedColor(Theme.key_telegram_color_dialogsLogo), PorterDuff.Mode.MULTIPLY);
+                    SpannableStringBuilder ssb = new SpannableStringBuilder(getString(R.string.AppName));
+                    ssb.setSpan(new ImageSpan(logoDrawable), 0, ssb.length(), Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
+                    actionBar.setTitle(ssb, statusDrawable);
+                    updateStatus(UserConfig.getInstance(currentAccount).getCurrentUser(), false);
+                }
             }
             if (folderId == 0) {
                 actionBar.setSupportsHolidayImage(true);
@@ -5076,11 +5088,8 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
         }
 
         if (filterTabsView != null) {
-            BlurredBackgroundDrawable filterTabsViewBackground = iBlur3FactoryLiquidGlass.create(filterTabsView, BlurredBackgroundProviderImpl.topPanelTabs(resourceProvider));
-            filterTabsViewBackground.setRadius(dp(18));
-            filterTabsViewBackground.setPadding(dp(6.666f));
+            filterTabsView.setBackground(Theme.createRoundRectDrawable(dp(28), getThemedColor(Theme.key_m3_surfaceContainer)));
             filterTabsView.setPadding(0, dp(7), 0, dp(7));
-            filterTabsView.setBlurredBackground(filterTabsViewBackground);
             filterTabsView.setOnUnreadOnlyBannerListeners(() -> {
                 getMessagesController().setFilterUnreadOnly(getUnreadOnlyBannerFilter(), false);
             }, () -> {
@@ -5286,7 +5295,7 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
 
         if (hasMainTabs) {
             actionBar.getTitlesContainer().setTranslationX(dp(4));
-            ThemeBind.actionBarTitleColor(actionBar, Theme.key_telegram_color_dialogsLogo, getResourceProvider());
+            ThemeBind.actionBarTitleColor(actionBar, Theme.key_m3_onSurface, getResourceProvider());
         }
 
         if (folderId != 0 || communityId != 0) {
@@ -7640,6 +7649,9 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
                         }
                         viewPages[0].listView.show();
                         searchWasFullyShowed = false;
+                        if (hasMainTabs && initialDialogsType == DIALOGS_TYPE_DEFAULT && folderId == 0 && communityId == 0 && !onlySelect) {
+                            searchItem.setVisibility(View.VISIBLE);
+                        }
                         if (rightSlidingDialogContainer != null) {
                             rightSlidingDialogContainer.setVisibility(View.VISIBLE);
                         }
@@ -9912,7 +9924,20 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
         }
     }
 
+    private void updateChatsSubtitle() {
+        if (actionBar == null || !hasMainTabs || initialDialogsType != DIALOGS_TYPE_DEFAULT || folderId != 0 || communityId != 0 || onlySelect) {
+            return;
+        }
+        final int unread = getMessagesStorage().getMainUnreadCount();
+        if (unread > 0) {
+            actionBar.setSubtitle(LocaleController.formatString(R.string.UnreadCountShort, unread));
+        } else {
+            actionBar.setSubtitle(null);
+        }
+    }
+
     private void updateCounters(boolean hide) {
+        updateChatsSubtitle();
         int canClearHistoryCount = 0;
         int canDeleteCount = 0;
         int canUnpinCount = 0;

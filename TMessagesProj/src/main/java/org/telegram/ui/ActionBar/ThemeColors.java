@@ -927,6 +927,7 @@ public class ThemeColors {
         defaultColors[key_m3_surface] = 0xFFFAF8FF;
         defaultColors[key_m3_onSurface] = 0xFF191B25;
         defaultColors[key_m3_onSurfaceVariant] = 0xFF434654;
+        defaultColors[key_m3_surfaceContainer] = 0xFFEEEDF5;
         defaultColors[key_m3_surfaceContainerHigh] = 0xFFE6E7F5;
         defaultColors[key_m3_surfaceContainerLow] = 0xFFF2F3FF;
         defaultColors[key_m3_tertiaryContainer] = 0xFFEBDDFF;

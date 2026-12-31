@@ -3596,8 +3596,15 @@ public class RecyclerListView extends RecyclerView implements IBlur3Capture {
 //        }
     }
 
+    private int sectionsColorKey = Theme.key_windowBackgroundWhite;
+
+    public void setSectionsColorKey(int key) {
+        sectionsColorKey = key;
+        invalidate();
+    }
+
     int getSectionColorForDecoration() {
-        return Theme.getColor(Theme.key_windowBackgroundWhite, resourcesProvider);
+        return Theme.getColor(sectionsColorKey, resourcesProvider);
     }
 
     int getSectionsBackgroundColorForDecoration() {

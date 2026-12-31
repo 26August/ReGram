@@ -1665,8 +1665,8 @@ public class FilterTabsView extends FrameLayout {
     protected void onSizeChanged(int w, int h, int oldw, int oldh) {
         super.onSizeChanged(w, h, oldw, oldh);
         clipPath.rewind();
-        clipPath.addRoundRect(dp(9), dp(9), w - dp(9), h - dp(9),
-            dp(16), dp(16), Path.Direction.CW);
+        clipPath.addRoundRect(0, 0, w, h,
+            dp(28), dp(28), Path.Direction.CW);
     }
 
     @Override

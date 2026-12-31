@@ -335,6 +335,7 @@ public class SettingsActivity extends BaseFragment implements NotificationCenter
         listView.setCaptureSectionsDecoratorAllowed(true);
         listView.adapter.setApplyBackground(false);
         listView.setSections(dp(12), dp(20), false);
+        listView.setSectionsColorKey(Theme.key_m3_surfaceContainer);
         listView.setSectionsDrawBackground(true);
         BaseFragmentSimpleGlass.setListViewParams(listView, 0, 0, dp(12), additionNavigationBarHeight);
         listView.setClipToPadding(false);
@@ -381,7 +382,7 @@ public class SettingsActivity extends BaseFragment implements NotificationCenter
                 updateAvatarHide();
             }
         };
-        topView.addView(avatarTouchView, LayoutHelper.createFrame(120, 120, Gravity.CENTER_HORIZONTAL | Gravity.TOP, 0, 23 - 12, 0, 0));
+        topView.addView(avatarTouchView, LayoutHelper.createFrame(120, 120, Gravity.LEFT | Gravity.TOP, 6, 23 - 12, 0, 0));
         avatarTouchView.setOnClickListener(v -> {
             TLGen_User user = MessagesController.getInstance(currentAccount).getUser(UserConfig.getInstance(currentAccount).getClientUserId());
             if (user == null) {
@@ -460,17 +461,17 @@ public class SettingsActivity extends BaseFragment implements NotificationCenter
         titleView = new TextView(context);
         titleView.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 22);
         titleView.setTypeface(AndroidUtilities.bold());
-        titleView.setGravity(Gravity.CENTER);
+        titleView.setGravity(Gravity.LEFT);
         titleView.setSingleLine();
         titleView.setEllipsize(TextUtils.TruncateAt.END);
-        topView.addView(titleView, LayoutHelper.createFrame(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT, Gravity.CENTER_HORIZONTAL | Gravity.TOP, 16, 138.333f - 12, 16, 0));
+        topView.addView(titleView, LayoutHelper.createFrame(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT, Gravity.LEFT | Gravity.TOP, 122, 34, 16, 0));
 
         subtitleView = new TextView(context);
         subtitleView.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 13);
-        subtitleView.setGravity(Gravity.CENTER);
+        subtitleView.setGravity(Gravity.LEFT);
         subtitleView.setSingleLine();
         subtitleView.setEllipsize(TextUtils.TruncateAt.END);
-        topView.addView(subtitleView, LayoutHelper.createFrame(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT, Gravity.CENTER_HORIZONTAL | Gravity.TOP, 0, 168 - 12, 0, 0));
+        topView.addView(subtitleView, LayoutHelper.createFrame(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT, Gravity.LEFT | Gravity.TOP, 122, 64, 16, 0));
 
         heroCardBackground = new GradientDrawable();
         heroCardBackground.setShape(GradientDrawable.RECTANGLE);
@@ -614,10 +615,10 @@ public class SettingsActivity extends BaseFragment implements NotificationCenter
             heroCardBackground.setColor(0xFF2F3A4E); // ponytail: fixed dark tonal hero; promote to theme key if more variants needed
         }
         if (heroEditBackground != null) {
-            heroEditBackground.setColor(getThemedColor(Theme.key_m3_primaryContainer));
-            heroEditButton.setTextColor(getThemedColor(Theme.key_m3_onPrimaryContainer));
-            heroQrBackground.setColor(getThemedColor(Theme.key_m3_secondaryContainer));
-            heroQrButton.setTextColor(getThemedColor(Theme.key_m3_onSecondaryContainer));
+            heroEditBackground.setColor(getThemedColor(Theme.key_m3_secondaryContainer));
+            heroEditButton.setTextColor(getThemedColor(Theme.key_m3_onSecondaryContainer));
+            heroQrBackground.setColor(getThemedColor(Theme.key_m3_surfaceContainerHigh));
+            heroQrButton.setTextColor(getThemedColor(Theme.key_m3_onSurface));
         }
         searchItem.updateColor();
 
@@ -730,7 +731,13 @@ public class SettingsActivity extends BaseFragment implements NotificationCenter
 
         final float size = dp(90);
         final float scale = AndroidUtilities.lerp(dp(avatarGooey.getHiddenAvatarSizeDp()), size, shown) / size * avatarTouchView.getScaleX();
-        final float translationX = avatarGooey.getWidth() / 2f - size * scale / 2f;
+        float avatarX = avatarTouchView.getWidth() / 2f;
+        View vx = avatarTouchView;
+        while (vx != null && vx != fragmentView && vx.getParent() instanceof View) {
+            avatarX += vx.getX();
+            vx = (View) vx.getParent();
+        }
+        final float translationX = avatarX - size * scale / 2f;
         if (centerY == avatarHideCenterY && scale == avatarHideScale && shown == avatarHideShown && alpha == avatarGooey.getAlpha() && translationX == avatarContainer.getTranslationX()) {
             return; // called on each draw: no invalidation without changes
         }
@@ -1346,6 +1353,7 @@ public class SettingsActivity extends BaseFragment implements NotificationCenter
         private final TextView valueView;
         private final boolean mini;
         private boolean hasBackground = true;
+        private int pastelTop, pastelIcon;
 
         public SettingCell(Context context, Theme.ResourcesProvider resourcesProvider) {
             this(context, resourcesProvider, false);
@@ -1396,9 +1404,9 @@ public class SettingsActivity extends BaseFragment implements NotificationCenter
             titleView.setTextColor(Theme.getColor(Theme.key_m3_onSurface, resourcesProvider));
             subtitleView.setTextColor(Theme.getColor(Theme.key_m3_onSurfaceVariant, resourcesProvider));
             valueView.setTextColor(Theme.getColor(Theme.key_m3_primary, resourcesProvider));
-            final int tonalBackground = hasBackground ? Theme.getColor(Theme.key_m3_secondaryContainer, resourcesProvider) : 0x00000000;
+            final int tonalBackground = !hasBackground ? 0x00000000 : pastelTop != 0 ? pastelTop : Theme.getColor(Theme.key_m3_secondaryContainer, resourcesProvider);
             iconBackground.setColor(tonalBackground, tonalBackground);
-            iconView.setColorFilter(Theme.getColor(Theme.key_m3_onSecondaryContainer, resourcesProvider), PorterDuff.Mode.SRC_IN);
+            iconView.setColorFilter(pastelTop != 0 ? pastelIcon : Theme.getColor(Theme.key_m3_onSecondaryContainer, resourcesProvider), PorterDuff.Mode.SRC_IN);
             iconBackground.setDrawBorder(hasBackground && (resourcesProvider != null ? resourcesProvider.isDark() : Theme.isCurrentThemeDark()));
         }
         @Override
@@ -1411,6 +1419,20 @@ public class SettingsActivity extends BaseFragment implements NotificationCenter
         }
 
         private boolean twoLines;
+
+        public void setPastelSection(int id) {
+            if (id >= 11 && id <= 16 || id == 29) {
+                pastelTop = 0xFFD5F2E1;
+                pastelIcon = 0xFF1C4632;
+            } else if (id >= 17 && id <= 23) {
+                pastelTop = 0xFFDDE5FF;
+                pastelIcon = 0xFF233A6B;
+            } else {
+                pastelTop = 0xFFF6D8E7;
+                pastelIcon = 0xFF4B2140;
+            }
+            updateColors();
+        }
 
         public void set(
             int iconColorTop, int iconColorBottom, int icon,
@@ -1512,6 +1534,7 @@ public class SettingsActivity extends BaseFragment implements NotificationCenter
                     item.subtext,
                     item.textValue
                 );
+                ((SettingCell) view).setPastelSection(item.id);
             }
 
             public static UItem of(int id, int iconColorTop, int iconColorBottom, int icon, CharSequence title) {

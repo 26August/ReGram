@@ -3204,6 +3204,7 @@ public class Theme {
     public static final int key_m3_surface = colorsCount++;
     public static final int key_m3_onSurface = colorsCount++;
     public static final int key_m3_onSurfaceVariant = colorsCount++;
+    public static final int key_m3_surfaceContainer = colorsCount++;
     public static final int key_m3_surfaceContainerHigh = colorsCount++;
     public static final int key_m3_surfaceContainerLow = colorsCount++;
     public static final int key_m3_tertiaryContainer = colorsCount++;
@@ -5833,8 +5834,12 @@ public class Theme {
         colors.put(key_m3_surface, dark ? 0xFF10131C : 0xFFFAF8FF);
         colors.put(key_m3_onSurface, dark ? 0xFFE1E2EF : 0xFF191B25);
         colors.put(key_m3_onSurfaceVariant, dark ? 0xFFC3C6D6 : 0xFF434654);
+        colors.put(key_m3_surfaceContainer, dark ? 0xFF1C1F27 : 0xFFEEEDF5);
         colors.put(key_m3_surfaceContainerHigh, dark ? 0xFF272A34 : 0xFFE6E7F5);
         colors.put(key_m3_surfaceContainerLow, dark ? 0xFF191B25 : 0xFFF2F3FF);
+        colors.put(key_chats_unreadCounter, dark ? 0xFF444364 : 0xFFE2DFFF);
+        colors.put(key_chats_unreadCounterText, dark ? 0xFFE2DFFF : 0xFF444364);
+        colors.put(key_chats_unreadCounterMuted, dark ? 0xFF272A34 : 0xFFE6E7F5);
         colors.put(key_m3_tertiaryContainer, dark ? 0xFF4E3E6E : 0xFFEBDDFF);
         colors.put(key_m3_onTertiaryContainer, dark ? 0xFFEBDDFF : 0xFF4E3E6E);
         colors.put(key_m3_outlineVariant, dark ? 0xFF434654 : 0xFFC3C6D6);
