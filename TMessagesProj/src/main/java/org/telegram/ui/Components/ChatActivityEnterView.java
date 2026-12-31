@@ -4374,7 +4374,7 @@ public class ChatActivityEnterView extends FrameLayout implements
         int padding = dp(7.5f);
         emojiButton.setPadding(padding, padding, padding, padding);
         ThemeBind.colorFilter(emojiButton, Theme.key_m3_onSurface, resourcesProvider, PorterDuff.Mode.SRC_IN);
-        ThemeBind.selectorBackground(emojiButton, Theme.createRadSelectorDrawable(getThemedColor(Theme.key_m3_surfaceContainerHigh), getThemedColor(Theme.key_listSelector), 24, 24), ThemeBind.of(Theme.key_m3_surfaceContainerHigh), ThemeBind.of(Theme.key_listSelector), resourcesProvider);
+        ThemeBind.selectorBackground(emojiButton, Theme.createRadSelectorDrawable(getThemedColor(Theme.key_listSelector), 24, 24), null, ThemeBind.of(Theme.key_listSelector), resourcesProvider);
         emojiButton.setOnClickListener(v -> {
             if (dictTrashShown()) { // [DICT-VOICE] the bin: the dictated text goes
                 dictTrashTap();
@@ -4418,6 +4418,7 @@ public class ChatActivityEnterView extends FrameLayout implements
         });
         messageEditTextContainer.addView(emojiButton, LayoutHelper.createFrame(DEFAULT_HEIGHT, DEFAULT_HEIGHT, Gravity.BOTTOM | Gravity.LEFT, 2, 0, 0, 0));
         setEmojiButtonImage(false, false);
+        ThemeBind.colorFilter(emojiButton, Theme.key_m3_onSurface, resourcesProvider, PorterDuff.Mode.SRC_IN);
 
         deleteRichDraftButton = new ImageView(context);
         deleteRichDraftButton.setScaleType(ImageView.ScaleType.CENTER);
@@ -4529,9 +4530,9 @@ public class ChatActivityEnterView extends FrameLayout implements
                 }
             };
             attachButton.setScaleType(ImageView.ScaleType.CENTER);
-            ThemeBind.colorFilter(attachButton, Theme.key_m3_onSurface, resourcesProvider, PorterDuff.Mode.SRC_IN);
             attachButton.setImageResource(R.drawable.msg_input_attach2);
-            ThemeBind.selectorBackground(attachButton, Theme.createRadSelectorDrawable(getThemedColor(Theme.key_m3_surfaceContainerHigh), getThemedColor(Theme.key_listSelector), 24, 24), ThemeBind.of(Theme.key_m3_surfaceContainerHigh), ThemeBind.of(Theme.key_listSelector), resourcesProvider);
+            ThemeBind.colorFilter(attachButton, Theme.key_m3_onSurface, resourcesProvider, PorterDuff.Mode.SRC_IN);
+            ThemeBind.selectorBackground(attachButton, Theme.createRadSelectorDrawable(getThemedColor(Theme.key_listSelector), 24, 24), null, ThemeBind.of(Theme.key_listSelector), resourcesProvider);
             messageEditTextContainer.addView(attachButton, LayoutHelper.createFrame(DEFAULT_HEIGHT, DEFAULT_HEIGHT, Gravity.BOTTOM | Gravity.RIGHT));
             attachButton.setOnClickListener(v -> {
                 if (adjustPanLayoutHelper != null && adjustPanLayoutHelper.animationInProgress() || attachLayoutPaddingAlpha == 0f) {

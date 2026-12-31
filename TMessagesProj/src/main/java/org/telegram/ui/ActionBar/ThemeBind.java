@@ -387,6 +387,9 @@ public final class ThemeBind {
     }
 
     private static void bindDrawable(View owner, Drawable drawable, int key, int key2, int op, float value, Theme.ResourcesProvider resourcesProvider, PorterDuff.Mode mode) {
+        if (drawable == null) {
+            return;
+        }
         final int color = resolve(key, key2, op, value, resourcesProvider);
         final PorterDuffColorFilter filter = new PorterDuffColorFilter(color, mode);
         drawable.setColorFilter(filter);

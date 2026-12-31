@@ -39725,7 +39725,9 @@ public class ChatActivity extends BaseFragment implements
                 final ChatUnreadCell unreadCell = new ChatUnreadCell(mContext, themeDelegate);
                 if (!isCompactMode()) {
                     ThemeBind.textColor(unreadCell.getTextView(), Theme.key_chat_unreadMessagesStartText, themeDelegate);
-                    ThemeBind.drawableColorFilter(unreadCell.getBackgroundLayout(), unreadCell.getBackgroundLayout().getBackground(), Theme.key_chat_unreadMessagesStartBackground, themeDelegate, PorterDuff.Mode.MULTIPLY);
+                    if (unreadCell.getBackgroundLayout().getBackground() != null) {
+                        ThemeBind.drawableColorFilter(unreadCell.getBackgroundLayout(), unreadCell.getBackgroundLayout().getBackground(), Theme.key_chat_unreadMessagesStartBackground, themeDelegate, PorterDuff.Mode.MULTIPLY);
+                    }
                 }
                 view = unreadCell;
             } else if (type == ChatItemType.BOT_INFO) {

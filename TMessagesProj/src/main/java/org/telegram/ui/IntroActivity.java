@@ -54,6 +54,7 @@ public class IntroActivity extends BaseFragment {
     private final int currentAccount = UserConfig.selectedAccount;
     private TextView startMessagingButton;
     private TextView languagePill;
+    private LinearLayout bottomBar;
     private boolean startPressed;
     private boolean isOnLogout;
     private boolean destroyed;
@@ -62,8 +63,12 @@ public class IntroActivity extends BaseFragment {
     public View createView(Context context) {
         FrameLayout root = new FrameLayout(context);
         root.setBackgroundColor(BACKGROUND_COLOR);
+        root.setFitsSystemWindows(false);
 
-        final int topInset = AndroidUtilities.statusBarHeight + dp(12);
+        // Vertical column: pill row (top inset only there), weighted hero (centres between pill and CTA), bottom action stack.
+        LinearLayout column = new LinearLayout(context);
+        column.setOrientation(LinearLayout.VERTICAL);
+        root.addView(column, LayoutHelper.createFrame(LayoutHelper.MATCH_PARENT, LayoutHelper.MATCH_PARENT));
 
         // Language pill, top right
         languagePill = new TextView(context);
@@ -87,12 +92,16 @@ public class IntroActivity extends BaseFragment {
             }
             presentFragment(new LanguageSelectActivity());
         });
-        root.addView(languagePill, LayoutHelper.createFrame(LayoutHelper.WRAP_CONTENT, 36, Gravity.TOP | Gravity.RIGHT, 0, topInset, 16, 0));
+        LinearLayout.LayoutParams pillLp = new LinearLayout.LayoutParams(LayoutHelper.WRAP_CONTENT, dp(36));
+        pillLp.gravity = Gravity.END;
+        pillLp.setMargins(0, 0, dp(16), 0);
+        languagePill.setLayoutParams(pillLp);
+        column.addView(languagePill);
 
-        // Center hero
+        // Center hero, vertically centered in the space between pill and bottom stack
         LinearLayout center = new LinearLayout(context);
         center.setOrientation(LinearLayout.VERTICAL);
-        center.setGravity(Gravity.CENTER_HORIZONTAL);
+        center.setGravity(Gravity.CENTER_HORIZONTAL | Gravity.CENTER_VERTICAL);
 
         ImageView logoView = new ImageView(context);
         logoView.setImageResource(R.mipmap.ic_launcher_round);
@@ -123,12 +132,16 @@ public class IntroActivity extends BaseFragment {
         disclaimer.setTextColor(ON_SURFACE_VARIANT);
         center.addView(disclaimer, LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT, Gravity.CENTER_HORIZONTAL, 28, 6, 28, 0));
 
-        root.addView(center, LayoutHelper.createFrame(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT, Gravity.CENTER, 0, 0, 0, -dp(40)));
+        column.addView(center, new LinearLayout.LayoutParams(LayoutHelper.MATCH_PARENT, 0, 1f));
 
         // Bottom action stack
-        LinearLayout bottom = new LinearLayout(context);
-        bottom.setOrientation(LinearLayout.VERTICAL);
-        bottom.setGravity(Gravity.CENTER_HORIZONTAL);
+        bottomBar = new LinearLayout(context);
+        bottomBar.setOrientation(LinearLayout.VERTICAL);
+        bottomBar.setGravity(Gravity.CENTER_HORIZONTAL);
+        LinearLayout.LayoutParams bottomLp = new LinearLayout.LayoutParams(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT);
+        bottomLp.setMargins(dp(24), 0, dp(24), dp(24));
+        bottomBar.setLayoutParams(bottomLp);
+        column.addView(bottomBar);
 
         startMessagingButton = new TextView(context);
         startMessagingButton.setText("Start messaging \u2192");
@@ -151,7 +164,7 @@ public class IntroActivity extends BaseFragment {
             presentFragment(new LoginActivity().setIntroView(root, startMessagingButton), true);
             destroyed = true;
         });
-        bottom.addView(startMessagingButton, LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT, 56));
+        bottomBar.addView(startMessagingButton, LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT, 56));
 
         TextView agreement = new TextView(context);
         agreement.setText("By continuing, you agree to Telegram's Terms of Service and Privacy Policy.");
@@ -159,7 +172,7 @@ public class IntroActivity extends BaseFragment {
         agreement.setGravity(Gravity.CENTER);
         agreement.setTextColor(ON_SURFACE_VARIANT);
         agreement.setLineSpacing(dp(2), 1f);
-        bottom.addView(agreement, LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT, Gravity.CENTER_HORIZONTAL, 6, 14, 6, 0));
+        bottomBar.addView(agreement, LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT, Gravity.CENTER_HORIZONTAL, 6, 14, 6, 0));
 
         LinearLayout linksRow = new LinearLayout(context);
         linksRow.setOrientation(LinearLayout.HORIZONTAL);
@@ -175,17 +188,51 @@ public class IntroActivity extends BaseFragment {
         dot.setTextColor(ON_SURFACE_VARIANT);
         linksRow.addView(dot, LayoutHelper.createLinear(LayoutHelper.WRAP_CONTENT, LayoutHelper.WRAP_CONTENT));
         linksRow.addView(privacy, LayoutHelper.createLinear(LayoutHelper.WRAP_CONTENT, LayoutHelper.WRAP_CONTENT));
-        bottom.addView(linksRow, LayoutHelper.createLinear(LayoutHelper.WRAP_CONTENT, LayoutHelper.WRAP_CONTENT, Gravity.CENTER_HORIZONTAL, 0, 6, 0, 0));
+        bottomBar.addView(linksRow, LayoutHelper.createLinear(LayoutHelper.WRAP_CONTENT, LayoutHelper.WRAP_CONTENT, Gravity.CENTER_HORIZONTAL, 0, 6, 0, 0));
 
         TextView regramPrivacy = makeLink(context, "ReGram's privacy policy", "https://github.com/26August/ReGram");
-        bottom.addView(regramPrivacy, LayoutHelper.createLinear(LayoutHelper.WRAP_CONTENT, LayoutHelper.WRAP_CONTENT, Gravity.CENTER_HORIZONTAL, 0, 8, 0, 0));
+        bottomBar.addView(regramPrivacy, LayoutHelper.createLinear(LayoutHelper.WRAP_CONTENT, LayoutHelper.WRAP_CONTENT, Gravity.CENTER_HORIZONTAL, 0, 8, 0, 0));
 
-        root.addView(bottom, LayoutHelper.createFrame(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT, Gravity.BOTTOM, 24, 0, 24, 24 + (AndroidUtilities.navigationBarHeight > 0 ? AndroidUtilities.navigationBarHeight - dp(8) : 0)));
+        applyWindowInsets(AndroidUtilities.statusBarHeight, AndroidUtilities.navigationBarHeight);
 
         ConnectionsManager.getInstance(currentAccount).updateDcSettings();
         LocaleController.getInstance().loadRemoteLanguages(currentAccount);
         fragmentView = root;
         return root;
+    }
+
+    @Override
+    public boolean isSupportEdgeToEdge() {
+        return true;
+    }
+
+    @Override
+    public boolean drawEdgeNavigationBar() {
+        return true;
+    }
+
+    @Override
+    public void onInsets(int left, int top, int right, int bottom) {
+        applyWindowInsets(top, bottom);
+    }
+
+    private void applyWindowInsets(int topInset, int bottomInset) {
+        if (languagePill != null && languagePill.getLayoutParams() instanceof LinearLayout.LayoutParams) {
+            LinearLayout.LayoutParams lp = (LinearLayout.LayoutParams) languagePill.getLayoutParams();
+            int top = topInset + dp(12);
+            if (lp.topMargin != top) {
+                lp.topMargin = top;
+                languagePill.setLayoutParams(lp);
+            }
+        }
+        if (bottomBar != null && bottomBar.getLayoutParams() instanceof LinearLayout.LayoutParams) {
+            LinearLayout.LayoutParams lp = (LinearLayout.LayoutParams) bottomBar.getLayoutParams();
+            int bottom = bottomInset > 0 ? bottomInset + dp(16) : dp(24);
+            if (lp.bottomMargin != bottom) {
+                lp.bottomMargin = bottom;
+                bottomBar.setLayoutParams(lp);
+            }
+        }
     }
 
     private TextView makeLink(Context context, String text, String url) {
