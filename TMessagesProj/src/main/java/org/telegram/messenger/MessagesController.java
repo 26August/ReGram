@@ -394,6 +394,7 @@ public class MessagesController extends BaseController implements NotificationCe
 
     private long lastStatusUpdateTime;
     private int statusRequest;
+    private long regramOfflineUntil;
     private int statusSettingState;
     private boolean offlineSent;
     private String uploadingAvatar;
@@ -4665,6 +4666,9 @@ public class MessagesController extends BaseController implements NotificationCe
     }
 
     public boolean isChatNoForwards(TLGen_Chat chat) {
+        if (ReGramConfig.isSaveRestrictedContent()) {
+            return false;
+        }
         if (chat == null) {
             return false;
         }
@@ -4682,6 +4686,9 @@ public class MessagesController extends BaseController implements NotificationCe
     }
 
     public boolean isPeerNoForwards(long dialogId) {
+        if (ReGramConfig.isSaveRestrictedContent()) {
+            return false;
+        }
         return dialogId > 0 ? isUserNoForwards(dialogId) : isChatNoForwards(-dialogId);
     }
 
@@ -4690,6 +4697,9 @@ public class MessagesController extends BaseController implements NotificationCe
     }
 
     public boolean isUserNoForwards(TLGen_UserFull userFull) {
+        if (ReGramConfig.isSaveRestrictedContent()) {
+            return false;
+        }
         if (userFull == null) {
             return false;
         }
@@ -8671,6 +8681,25 @@ public class MessagesController extends BaseController implements NotificationCe
         });
     }
 
+    public void regramForceOffline() {
+        if (ReGramConfig.isGhostMode() || !getUserConfig().isClientActivated()) {
+            return;
+        }
+        regramOfflineUntil = SystemClock.elapsedRealtime() + 4000;
+        statusSettingState = 2;
+        if (statusRequest != 0) {
+            getConnectionsManager().cancelRequest(statusRequest, true);
+        }
+        TLMethod_account_updateStatus req = new TLMethod_account_updateStatus();
+        req.offline = true;
+        statusRequest = getConnectionsManager().sendRequest(req, (response, error) -> {
+            if (error == null) {
+                offlineSent = true;
+            }
+            statusRequest = 0;
+        });
+    }
+
     public void updateTimerProc() {
         long currentTime = System.currentTimeMillis();
 
@@ -8684,8 +8713,8 @@ public class MessagesController extends BaseController implements NotificationCe
             return;
         }
 
-        if (getUserConfig().isClientActivated()) {
-            if (!ignoreSetOnline && getConnectionsManager().getPauseTime() == 0 && ApplicationLoader.isScreenOn && !ApplicationLoader.mainInterfacePausedStageQueue) {
+        if (getUserConfig().isClientActivated() && !ReGramConfig.isGhostMode()) {
+            if (!ignoreSetOnline && SystemClock.elapsedRealtime() >= regramOfflineUntil && getConnectionsManager().getPauseTime() == 0 && ApplicationLoader.isScreenOn && !ApplicationLoader.mainInterfacePausedStageQueue) {
                 if (ApplicationLoader.mainInterfacePausedStageQueueTime != 0 && Math.abs(ApplicationLoader.mainInterfacePausedStageQueueTime - System.currentTimeMillis()) > 1000) {
                     if (statusSettingState != 1 && (lastStatusUpdateTime == 0 || Math.abs(System.currentTimeMillis() - lastStatusUpdateTime) >= 55000 || offlineSent)) {
                         statusSettingState = 1;
@@ -9556,6 +9585,9 @@ public class MessagesController extends BaseController implements NotificationCe
     }
 
     public boolean sendTyping(long dialogId, long threadMsgId, int action, String emojicon, int classGuid) {
+        if (ReGramConfig.isGhostMode()) {
+            return false;
+        }
         if (action < 0 || action >= sendingTypings.length || dialogId == 0) {
             return false;
         }
@@ -12832,6 +12864,9 @@ public class MessagesController extends BaseController implements NotificationCe
     }
 
     private void completeReadTask(ReadTask task) {
+        if (ReGramConfig.isGhostMode()) {
+            return;
+        }
         if (task.replyId != 0 && task.monoForumPeerId == 0) {
             TLMethod_messages_readDiscussion req = new TLMethod_messages_readDiscussion();
             req.msg_id = (int) task.replyId;
@@ -20054,6 +20089,9 @@ public class MessagesController extends BaseController implements NotificationCe
     }
 
     public SponsoredMessagesInfo getSponsoredMessages(long dialogId) {
+        if (ReGramConfig.isHideSponsored()) {
+            return null;
+        }
         SponsoredMessagesInfo info = sponsoredMessages.get(dialogId);
         if (info != null && (info.loading || Math.abs(SystemClock.elapsedRealtime() - info.loadTime) <= 5 * 60 * 1000)) {
             return info;

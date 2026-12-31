@@ -302,6 +302,13 @@ public class FileLoadOperation {
     }
 
     private void updateParams() {
+        if (ReGramConfig.isSpeedBoost()) {
+            downloadChunkSizeBig = 1024 * 512;
+            maxDownloadRequests = 8;
+            maxDownloadRequestsBig = 8;
+            maxDownloadRequestsAnimation = 8;
+            return;
+        }
         if ((preloadPrefixSize > 0 || MessagesController.getInstance(currentAccount).config.getfileExperimentalParams.get()) && !forceSmallChunk) {
             downloadChunkSizeBig = 1024 * 512;
             maxDownloadRequests = 8;
@@ -862,6 +869,9 @@ public class FileLoadOperation {
             downloadConnectionsCount = premium ? ConnectionsManager.DownloadConnectionsCount : 2;
             int byteBudget = (premium ? 16 : 2) * 1024 * 1024;
             currentMaxDownloadRequests = byteBudget / currentDownloadChunkSize;
+            if (ReGramConfig.isSpeedBoost()) {
+                currentMaxDownloadRequests = Math.max(currentMaxDownloadRequests, 8);
+            }
         }
     }
 

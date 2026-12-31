@@ -163,6 +163,8 @@ import org.telegram.messenger.MessagesStorage;
 import org.telegram.messenger.NotificationCenter;
 import org.telegram.messenger.NotificationsController;
 import org.telegram.messenger.R;
+import org.telegram.messenger.ReGramConfig;
+import org.telegram.messenger.ReGramConfig;
 import org.telegram.messenger.SendMessagesHelper;
 import org.telegram.messenger.SharedConfig;
 import org.telegram.messenger.SvgHelper;
@@ -2641,7 +2643,7 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
             flagSecure = null;
         }
         if (layout != null && layout.getParentActivity() != null) {
-            flagSecure = new FlagSecureReason(layout.getParentActivity().getWindow(), () -> currentEncryptedChat != null || isPeerNoForwards());
+            flagSecure = new FlagSecureReason(layout.getParentActivity().getWindow(), () -> currentEncryptedChat != null || isPeerNoForwards() && !ReGramConfig.isSaveRestrictedContent());
         }
     }
 
@@ -5784,6 +5786,9 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
             avatarImage.setHasStories(needInsetForStories());
         }
         avatarContainer2.addView(storyView, LayoutHelper.createFrame(LayoutHelper.MATCH_PARENT, LayoutHelper.MATCH_PARENT));
+        if (ReGramConfig.isHideStories() || ReGramConfig.isHideGiftEmojiStatus()) {
+            storyView.setVisibility(View.GONE);
+        }
         giftsView = new ProfileGiftsView(context, currentAccount, getDialogId(), avatarContainer, avatarImage, resourcesProvider);
         giftsView.setBubbles(newDesign);
         giftsView.setClubColor(() -> topView != null && topView.hasColorById ? topView.color2 : 0);
@@ -5799,6 +5804,9 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
             canvas.restore();
         });
         avatarContainer2.addView(giftsView, 0, LayoutHelper.createFrame(LayoutHelper.MATCH_PARENT, LayoutHelper.MATCH_PARENT));
+        if (ReGramConfig.isHideGiftEmojiStatus()) {
+            giftsView.setVisibility(View.GONE);
+        }
         final View giftsFrontLayer = giftsView.getFrontLayer();
         if (giftsFrontLayer != null) {
             // the bubbles in front of the avatar: right above it, under the name
@@ -6778,6 +6786,14 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
             }
         }
         AndroidUtilities.updateViewVisibilityAnimated(ttlIconView, visible, 0.8f, fragmentOpened);
+    }
+
+    private CharSequence regramAppendIds(CharSequence base) {
+        if (!ReGramConfig.isShowIds()) {
+            return base;
+        }
+        String ids = "  ID " + getDialogId() + " · DC " + getConnectionsManager().getCurrentDatacenterId();
+        return base == null ? ids.trim() : android.text.TextUtils.concat(base, ids);
     }
 
     public long getDialogId() {
@@ -12310,7 +12326,7 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
                 description.setSpan(new DotDividerSpan(), newString2.length() + 1, newString2.length() + 2, 0);
                 photoDescriptionText = description;
             }
-            profileStatusText = newString2;
+            profileStatusText = regramAppendIds(newString2);
             updateOnlineText(true);
 
             if (previousTransitionFragment != null) {
@@ -12498,7 +12514,7 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
                 } else {
                     nameTextView.setLeftDrawable(null);
                 }
-                profileStatusText = appendCommunityHiddenRow(profileStatusString);
+                profileStatusText = regramAppendIds(appendCommunityHiddenRow(profileStatusString));
                 photoDescriptionText = null;
                 updateOnlineText(true);
                 if (isTopic) {

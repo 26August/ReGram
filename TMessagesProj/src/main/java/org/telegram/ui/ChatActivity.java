@@ -185,6 +185,7 @@ import org.telegram.messenger.MessagesStorage;
 import org.telegram.messenger.NotificationCenter;
 import org.telegram.messenger.NotificationsController;
 import org.telegram.messenger.R;
+import org.telegram.messenger.ReGramConfig;
 import org.telegram.messenger.RichMessageLayout;
 import org.telegram.messenger.RichQuote;
 import org.telegram.messenger.SecretChatHelper;
@@ -1688,6 +1689,9 @@ public class ChatActivity extends BaseFragment implements
 
     private final static int copy = 10;
     private final static int forward = 11;
+    private final static int forward_no_author = 40;
+    private boolean regramDropAuthorNextForward;
+    private boolean regramReadOnInteractAllowed;
     private final static int delete = 12;
     private final static int chat_enc_timer = 13;
     private final static int chat_menu_attach = 14;
@@ -1978,6 +1982,10 @@ public class ChatActivity extends BaseFragment implements
             if (isQuickRepliesOrWelcomeMessagesMode()) return false;
             // A double tap over a widget is the widget's (dblclick, docs/sdk-v1.md §5.5): the reaction is outside it.
             if (view instanceof ChatMessageCell && ((ChatMessageCell) view).isWidgetPress()) return false;
+            if (!ReGramConfig.DOUBLE_TAP_REACTION.equals(ReGramConfig.getDoubleTapAction())) {
+                final MessageObject messageObject = ChatCells.getPrimaryMessageObject(view);
+                return messageObject != null && !messageObject.isDateObject && !messageObject.isSending() && !messageObject.isEditing();
+            }
             String reactionStringSetting = getMediaDataController().getDoubleTapReaction();
             TLGen_AvailableReaction reaction = getMediaDataController().getReactionsMap().get(reactionStringSetting);
             if (reaction == null && (reactionStringSetting == null || !reactionStringSetting.startsWith("animated_"))) {
@@ -2008,6 +2016,28 @@ public class ChatActivity extends BaseFragment implements
                     return;
                 }
             } else {
+                return;
+            }
+            final String regramAction = ReGramConfig.getDoubleTapAction();
+            if (!ReGramConfig.DOUBLE_TAP_REACTION.equals(regramAction)) {
+                if (messageObject.isSecret() || messageObject.isExpiredStory() || messageObject.type == MessageObject.TYPE_JOINED_CHANNEL) {
+                    return;
+                }
+                if (ReGramConfig.DOUBLE_TAP_REPLY.equals(regramAction)) {
+                    if (chatActivityEnterView != null) {
+                        chatActivityEnterView.setReplyingMessageObject(messageObject, null);
+                        chatActivityEnterView.openKeyboard();
+                    }
+                } else if (ReGramConfig.DOUBLE_TAP_COPY.equals(regramAction)) {
+                    if (messageObject.messageText != null) {
+                        AndroidUtilities.addToClipboard(messageObject.messageText);
+                    }
+                } else if (ReGramConfig.DOUBLE_TAP_FORWARD.equals(regramAction)) {
+                    regramDropAuthorNextForward = true;
+                    ArrayList<MessageObject> toForward = new ArrayList<>();
+                    toForward.add(messageObject);
+                    forwardMessages(toForward, true, false, true, 0, 0);
+                }
                 return;
             }
             if (messageObject.isSecret() || !messageObject.canSetReaction() || messageObject.isExpiredStory() || messageObject.type == MessageObject.TYPE_JOINED_CHANNEL) {
@@ -2066,6 +2096,7 @@ public class ChatActivity extends BaseFragment implements
 
         @Override
         public void onMessageSend(CharSequence message, boolean notify, int scheduleDate, int scheduleRepeatPeriod, long payStars) {
+            regramOnUserInteract();
             if (chatListItemAnimator != null) {
                 chatActivityEnterViewAnimateFromTop = chatActivityEnterView.getBackgroundTop();
                 if (chatActivityEnterViewAnimateFromTop != 0) {
@@ -3914,6 +3945,9 @@ public class ChatActivity extends BaseFragment implements
                     }
                     createDeleteMessagesAlert(null, null);
                 } else if (id == forward) {
+                    openForward(true);
+                } else if (id == forward_no_author) {
+                    regramDropAuthorNextForward = true;
                     openForward(true);
                 } else if (id == share) {
                     share();
@@ -8847,9 +8881,11 @@ public class ChatActivity extends BaseFragment implements
         chatScrollHelper.setAnimationCallback(chatScrollHelperCallback);
 
         flagSecure = new FlagSecureReason(getParentActivity().getWindow(), () ->
-            currentEncryptedChat != null ||
-            isPeerNoForwards() ||
-            SecurityCodeChatHiddenActivity.isSecurityCodeChat(getDialogId())
+            !ReGramConfig.isSaveRestrictedContent() && (
+                currentEncryptedChat != null ||
+                isPeerNoForwards() ||
+                SecurityCodeChatHiddenActivity.isSecurityCodeChat(getDialogId())
+            )
         );
 
         if (oldMessage != null) {
@@ -11091,6 +11127,9 @@ public class ChatActivity extends BaseFragment implements
             actionModeViews.add(actionMode.addItemWithWidth(copy, R.drawable.msg_copy, dp(48), LocaleController.getString(R.string.Copy)));
             if (!isSavedMessages && getDialogId() != UserObject.VERIFY) {
                 actionModeViews.add(actionMode.addItemWithWidth(forward, R.drawable.msg_forward, dp(48), LocaleController.getString(R.string.Forward)));
+                if (ReGramConfig.isForwardWithoutQuote()) {
+                    actionModeViews.add(actionMode.addItemWithWidth(forward_no_author, R.drawable.msg_forward, dp(48), "Forward without author"));
+                }
             }
             actionModeViews.add(actionMode.addItemWithWidth(share, R.drawable.msg_shareout, dp(48), LocaleController.getString(R.string.ShareFile)));
             actionModeViews.add(actionMode.addItemWithWidth(delete, R.drawable.msg_delete, dp(48), LocaleController.getString(R.string.Delete)));
@@ -15277,6 +15316,10 @@ public class ChatActivity extends BaseFragment implements
         if (arrayList == null || arrayList.isEmpty()) {
             return;
         }
+        if (regramDropAuthorNextForward) {
+            fromMyName = true;
+            regramDropAuthorNextForward = false;
+        }
         if (!checkSlowModeAlert()) {
             return;
         }
@@ -17755,7 +17798,9 @@ public class ChatActivity extends BaseFragment implements
                 } else {
                     inlineUpdate1();
                 }
-                getMessagesController().markDialogAsRead(dialog_id, maxPositiveUnreadId, maxNegativeUnreadId, maxUnreadDate, false, threadId, counterDecrement, maxPositiveUnreadId == minMessageId[0] || maxNegativeUnreadId == minMessageId[0], scheduledRead);
+                if (regramCanMarkRead()) {
+                    getMessagesController().markDialogAsRead(dialog_id, maxPositiveUnreadId, maxNegativeUnreadId, maxUnreadDate, false, threadId, counterDecrement, maxPositiveUnreadId == minMessageId[0] || maxNegativeUnreadId == minMessageId[0], scheduledRead);
+                }
                 firstUnreadSent = true;
             } else if (!firstUnreadSent && currentEncryptedChat == null) {
                 if (chatLayoutManager.findFirstVisibleItemPosition() == 0) {
@@ -17765,7 +17810,9 @@ public class ChatActivity extends BaseFragment implements
                     } else {
                         inlineUpdate2();
                     }
-                    getMessagesController().markDialogAsRead(dialog_id, minMessageId[0], minMessageId[0], maxDate[0], false, threadId, 0, true, scheduledRead);
+                    if (regramCanMarkRead()) {
+                        getMessagesController().markDialogAsRead(dialog_id, minMessageId[0], minMessageId[0], maxDate[0], false, threadId, 0, true, scheduledRead);
+                    }
                     if (isTopic && replyOriginalChat != null) {
                         getMessagesStorage().updateRepliesMaxReadId(replyOriginalChat.id, replyOriginalMessageId, Math.max(maxPositiveUnreadId, replyMaxReadId), 0, true);
                     }
@@ -22300,7 +22347,9 @@ public class ChatActivity extends BaseFragment implements
 
             resumeDelayedFragmentAnimation();
             MessageObject messageObject = messArr.get(0);
-            getMessagesController().markDialogAsRead(dialog_id, messageObject.getId(), messageObject.getId(), messageObject.messageOwner.date, false, 0, 0, true, 0);
+            if (regramCanMarkRead()) {
+                getMessagesController().markDialogAsRead(dialog_id, messageObject.getId(), messageObject.getId(), messageObject.messageOwner.date, false, 0, 0, true, 0);
+            }
             AndroidUtilities.cancelRunOnUIThread(fragmentTransitionRunnable);
             fragmentTransitionRunnable.run();
             return;
@@ -26730,6 +26779,9 @@ public class ChatActivity extends BaseFragment implements
         if (sponsoredMessagesAdded || chatMode != 0 || !ChatObject.isChannel(currentChat) && !UserObject.isBot(currentUser) || !forwardEndReached[0] || getUserConfig().isPremium() && getMessagesController().isSponsoredDisabled() || isReport()) {
             return;
         }
+        if (ReGramConfig.isHideSponsored()) {
+            return;
+        }
         MessagesController.SponsoredMessagesInfo res = getMessagesController().getSponsoredMessages(dialog_id);
         if (res == null || res.messages == null) {
             return;
@@ -28183,6 +28235,9 @@ public class ChatActivity extends BaseFragment implements
     }
 
     private int getSponsoredMessagesCount() {
+        if (ReGramConfig.isHideSponsored()) {
+            return 0;
+        }
         int sponsoredMessagesCount = 0;
         while (sponsoredMessagesCount < messages.size()) {
             if (!messages.get(sponsoredMessagesCount).isSponsored()) {
@@ -31767,6 +31822,7 @@ public class ChatActivity extends BaseFragment implements
     @Override
     public void onResume() {
         super.onResume();
+        regramReadOnInteractAllowed = false;
         checkShowBlur(false);
         activityResumeTime = System.currentTimeMillis();
         if (wasPaused && currentUser != null && currentUser.bot && chatMode == MODE_DEFAULT) {
@@ -32004,7 +32060,9 @@ public class ChatActivity extends BaseFragment implements
             closeMenu();
         }
         long replyId = threadMessageId;
-        getMessagesController().markDialogAsReadNow(dialog_id, replyId);
+        if (regramCanMarkRead()) {
+            getMessagesController().markDialogAsReadNow(dialog_id, replyId);
+        }
         final boolean keepVoiceRecording = keepVoiceRecordingOnPause && saveVoiceRecordingForRestore();
         keepVoiceRecordingOnPause = false;
         if (keepVoiceRecording) {
@@ -34884,10 +34942,25 @@ public class ChatActivity extends BaseFragment implements
         }
     }
 
+    private boolean regramCanMarkRead() {
+        return !ReGramConfig.isReadOnInteract() || regramReadOnInteractAllowed;
+    }
+
+    private void regramOnUserInteract() {
+        if (ReGramConfig.isSendOffline()) {
+            getMessagesController().regramForceOffline();
+        }
+        if (ReGramConfig.isReadOnInteract() && !regramReadOnInteractAllowed) {
+            regramReadOnInteractAllowed = true;
+            updateMessagesVisiblePart(false);
+        }
+    }
+
     public void selectReaction(View cell, MessageObject primaryMessage, ReactionsContainerLayout reactionsLayout, View fromView, float x, float y, ReactionsLayoutInBubble.VisibleReaction visibleReaction, boolean fromDoubleTap, boolean bigEmoji, boolean addToRecent, boolean withoutAnimation) {
         if (isInScheduleMode() || primaryMessage == null) {
             return;
         }
+        regramOnUserInteract();
         if (getMessagesController().isFrozen()) {
             AccountFrozenAlert.show(currentAccount);
             return;

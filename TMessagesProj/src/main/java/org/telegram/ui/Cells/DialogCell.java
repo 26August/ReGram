@@ -3895,10 +3895,10 @@ public class DialogCell extends BaseCell implements StoriesListPlaceProvider.Ava
             return;
         }
         if (!isDialogCell && currentDialogId != 0) {
-            searchCardPaint.setColor(getThemedColor(Theme.key_m3_surfaceContainer));
+            searchCardPaint.setColor(Theme.getColor(Theme.key_m3_surfaceContainer, resourcesProvider));
             rect.set(dp(8), dp(3), getMeasuredWidth() - dp(8), getMeasuredHeight() - dp(3));
             canvas.drawRoundRect(rect, dp(20), dp(20), searchCardPaint);
-            searchChevronPaint.setColor(getThemedColor(Theme.key_m3_onSurfaceVariant));
+            searchChevronPaint.setColor(Theme.getColor(Theme.key_m3_onSurfaceVariant, resourcesProvider));
             searchChevronPaint.setStyle(Paint.Style.STROKE);
             searchChevronPaint.setStrokeWidth(dp(2));
             searchChevronPaint.setStrokeCap(Paint.Cap.ROUND);
