@@ -2642,7 +2642,7 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
             flagSecure = null;
         }
         if (layout != null && layout.getParentActivity() != null) {
-            flagSecure = new FlagSecureReason(layout.getParentActivity().getWindow(), () -> currentEncryptedChat != null || isPeerNoForwards() && !ReGramConfig.isSaveRestrictedContent());
+            flagSecure = new FlagSecureReason(layout.getParentActivity().getWindow(), () -> (currentEncryptedChat != null || isPeerNoForwards()) && !ReGramConfig.isSaveRestrictedContent());
         }
     }
 
@@ -5785,7 +5785,7 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
             avatarImage.setHasStories(needInsetForStories());
         }
         avatarContainer2.addView(storyView, LayoutHelper.createFrame(LayoutHelper.MATCH_PARENT, LayoutHelper.MATCH_PARENT));
-        if (ReGramConfig.isHideStories() || ReGramConfig.isHideGiftEmojiStatus()) {
+        if (ReGramConfig.isHideStories()) {
             storyView.setVisibility(View.GONE);
         }
         giftsView = new ProfileGiftsView(context, currentAccount, getDialogId(), avatarContainer, avatarImage, resourcesProvider);

@@ -15303,8 +15303,10 @@ public class ChatMessageCell extends BaseCell implements SeekBar.SeekBarDelegate
             return MediaActionDrawable.ICON_PLAY;
         } else {
             if (documentAttachType == DOCUMENT_ATTACH_TYPE_DOCUMENT && !drawPhotoImage) {
-                radialProgress.setColorKeys(Theme.key_m3_surfaceContainerHigh, Theme.key_m3_surfaceContainerHigh, Theme.key_m3_onSurface, Theme.key_m3_onSurface);
-                radialProgress.setDrawScallop(buttonState == 0);
+                if (radialProgress != null) {
+                    radialProgress.setColorKeys(Theme.key_m3_surfaceContainerHigh, Theme.key_m3_surfaceContainerHigh, Theme.key_m3_onSurface, Theme.key_m3_onSurface);
+                    radialProgress.setDrawScallop(buttonState == 0);
+                }
                 if (buttonState == -1) {
                     return MediaActionDrawable.ICON_FILE;
                 } else if (buttonState == 0) {
@@ -19160,9 +19162,12 @@ public class ChatMessageCell extends BaseCell implements SeekBar.SeekBarDelegate
             currentBackgroundDrawable.setRoundingRadius(0);
         }
         if (currentMessageObject != null && currentMessageObject.deleted && ReGramConfig.isAntiDelete()) {
-            regramDeletedPaint.setColor(getThemedColor(Theme.key_chat_inTimeText));
-            regramDeletedPaint.setTextSize(dp(12));
-            canvas.drawText("\uD83D\uDDD1", getWidth() - dp(22), dp(18), regramDeletedPaint);
+            try {
+                regramDeletedPaint.setColor(getThemedColor(Theme.key_m3_onSurfaceVariant));
+                regramDeletedPaint.setTextSize(dp(12));
+                canvas.drawText("\uD83D\uDDD1", getWidth() - dp(22), dp(18), regramDeletedPaint);
+            } catch (Throwable ignore) {
+            }
         }
         canvas.restoreToCount(restoreCount);
 

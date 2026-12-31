@@ -4373,8 +4373,8 @@ public class ChatActivityEnterView extends FrameLayout implements
         emojiButton.setFocusable(true);
         int padding = dp(7.5f);
         emojiButton.setPadding(padding, padding, padding, padding);
-        ThemeBind.colorFilter(emojiButton, Theme.key_glass_defaultIcon, resourcesProvider, PorterDuff.Mode.SRC_IN);
-        emojiButton.setBackground(Theme.createInsetRoundRectDrawable(getThemedColor(Theme.key_listSelector), dp(19), dp(1), dp(3)));
+        ThemeBind.colorFilter(emojiButton, Theme.key_m3_onSurface, resourcesProvider, PorterDuff.Mode.SRC_IN);
+        ThemeBind.selectorBackground(emojiButton, Theme.createRadSelectorDrawable(getThemedColor(Theme.key_m3_surfaceContainerHigh), getThemedColor(Theme.key_listSelector), 24, 24), ThemeBind.of(Theme.key_m3_surfaceContainerHigh), ThemeBind.of(Theme.key_listSelector), resourcesProvider);
         emojiButton.setOnClickListener(v -> {
             if (dictTrashShown()) { // [DICT-VOICE] the bin: the dictated text goes
                 dictTrashTap();
@@ -4529,9 +4529,9 @@ public class ChatActivityEnterView extends FrameLayout implements
                 }
             };
             attachButton.setScaleType(ImageView.ScaleType.CENTER);
-            ThemeBind.colorFilter(attachButton, Theme.key_glass_defaultIcon, resourcesProvider, PorterDuff.Mode.MULTIPLY);
+            ThemeBind.colorFilter(attachButton, Theme.key_m3_onSurface, resourcesProvider, PorterDuff.Mode.SRC_IN);
             attachButton.setImageResource(R.drawable.msg_input_attach2);
-            ThemeBind.selectorBackground(attachButton, Theme.createRadSelectorDrawable(getThemedColor(Theme.key_m3_surfaceContainerHigh), getThemedColor(Theme.key_listSelector), 19, 19), ThemeBind.of(Theme.key_m3_surfaceContainerHigh), ThemeBind.of(Theme.key_listSelector), resourcesProvider);
+            ThemeBind.selectorBackground(attachButton, Theme.createRadSelectorDrawable(getThemedColor(Theme.key_m3_surfaceContainerHigh), getThemedColor(Theme.key_listSelector), 24, 24), ThemeBind.of(Theme.key_m3_surfaceContainerHigh), ThemeBind.of(Theme.key_listSelector), resourcesProvider);
             messageEditTextContainer.addView(attachButton, LayoutHelper.createFrame(DEFAULT_HEIGHT, DEFAULT_HEIGHT, Gravity.BOTTOM | Gravity.RIGHT));
             attachButton.setOnClickListener(v -> {
                 if (adjustPanLayoutHelper != null && adjustPanLayoutHelper.animationInProgress() || attachLayoutPaddingAlpha == 0f) {
@@ -10892,7 +10892,7 @@ public class ChatActivityEnterView extends FrameLayout implements
                 }
                 @Override public void setEmojiTint(int color, float k) {
                     // quantised + cached filters: no allocation per frame once the palette has been seen
-                    final int base = getThemedColor(Theme.key_glass_defaultIcon);
+                    final int base = getThemedColor(Theme.key_m3_onSurface);
                     if (k <= 0.004f) {
                         // at rest: EXACTLY the stock icon colour, alpha included (the semi-transparent composer grey)
                         if (dictEmojiTint == 0) return;
@@ -16761,9 +16761,6 @@ public class ChatActivityEnterView extends FrameLayout implements
         if (!emojiSelectorApplied || selectorColor != lastEmojiSelectorColor) {
             emojiSelectorApplied = true;
             lastEmojiSelectorColor = selectorColor;
-            if (emojiButton != null) {
-                emojiButton.setBackground(Theme.createRadSelectorDrawable(getThemedColor(Theme.key_m3_surfaceContainerHigh), selectorColor, 19, 19));
-            }
             if (deleteRichDraftButton != null) {
                 deleteRichDraftButton.setBackground(Theme.createInsetRoundRectDrawable(selectorColor, dp(19), dp(1), dp(3)));
             }

@@ -95,9 +95,10 @@ public class IntroActivity extends BaseFragment {
         center.setGravity(Gravity.CENTER_HORIZONTAL);
 
         ImageView logoView = new ImageView(context);
-        logoView.setImageResource(R.drawable.telegram_logo);
+        logoView.setImageResource(R.mipmap.ic_launcher_round);
         logoView.setScaleType(ImageView.ScaleType.FIT_CENTER);
-        center.addView(logoView, LayoutHelper.createLinear(96, 96, Gravity.CENTER_HORIZONTAL));
+        logoView.setContentDescription("ReGram");
+        center.addView(logoView, LayoutHelper.createLinear(120, 120, Gravity.CENTER_HORIZONTAL, 0, 0, 0, 4));
 
         TextView wordmark = new TextView(context);
         wordmark.setText("ReGram");
@@ -105,7 +106,7 @@ public class IntroActivity extends BaseFragment {
         wordmark.setTypeface(AndroidUtilities.bold());
         wordmark.setGravity(Gravity.CENTER);
         wordmark.setTextColor(ON_SURFACE);
-        center.addView(wordmark, LayoutHelper.createLinear(LayoutHelper.WRAP_CONTENT, LayoutHelper.WRAP_CONTENT, Gravity.CENTER_HORIZONTAL, 0, 10, 0, 0));
+        center.addView(wordmark, LayoutHelper.createLinear(LayoutHelper.WRAP_CONTENT, LayoutHelper.WRAP_CONTENT, Gravity.CENTER_HORIZONTAL, 0, 8, 0, 0));
 
         TextView subtitle = new TextView(context);
         subtitle.setText("Your Telegram account, in Material 3 Expressive.");

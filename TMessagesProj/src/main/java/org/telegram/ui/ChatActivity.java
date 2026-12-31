@@ -1570,11 +1570,17 @@ public class ChatActivity extends BaseFragment implements
     }
 
     public void updateMessages(ArrayList<MessageObject> messageObjects, boolean replace) {
+        if (messageObjects == null) {
+            return;
+        }
         if (ReGramConfig.isAntiDelete() || ReGramConfig.isEditHistory()) {
             for (int i = 0; i < messageObjects.size(); i++) {
                 MessageObject m = messageObjects.get(i);
                 if (m != null && m.getId() > 0 && m.messageOwner != null && m.messageText != null) {
-                    ReGramStore.recordMessage(dialog_id, m.getId(), m.messageText.toString(), m.messageOwner.date);
+                    try {
+                        ReGramStore.recordMessage(dialog_id, m.getId(), m.messageText.toString(), m.messageOwner.date);
+                    } catch (Throwable ignore) {
+                    }
                 }
             }
         }
@@ -27190,11 +27196,22 @@ public class ChatActivity extends BaseFragment implements
         processNewMessages(arr, true);
     }
     private void processNewMessages(ArrayList<MessageObject> arr, final boolean animatedFromBottom) {
+        if (arr == null) {
+            return;
+        }
         FileLog.d("processNewMessages " + arr.size() + " messages");
         if (ReGramConfig.isRegexFilterEnabled() && dialog_id < 0 && !arr.isEmpty()) {
             for (int i = arr.size() - 1; i >= 0; i--) {
                 MessageObject m = arr.get(i);
-                if (m != null && m.messageText != null && ReGramStore.matchesRegex(m.messageText.toString())) {
+                if (m == null || m.messageOwner == null || m.messageText == null || m.isDateObject) {
+                    continue;
+                }
+                boolean matched = false;
+                try {
+                    matched = ReGramStore.matchesRegex(m.messageText.toString());
+                } catch (Throwable ignore) {
+                }
+                if (matched) {
                     arr.remove(i);
                 }
             }
@@ -27206,7 +27223,10 @@ public class ChatActivity extends BaseFragment implements
             for (int i = 0; i < arr.size(); i++) {
                 MessageObject m = arr.get(i);
                 if (m != null && m.getId() > 0 && m.messageOwner != null && m.messageText != null) {
-                    ReGramStore.recordMessage(dialog_id, m.getId(), m.messageText.toString(), m.messageOwner.date);
+                    try {
+                        ReGramStore.recordMessage(dialog_id, m.getId(), m.messageText.toString(), m.messageOwner.date);
+                    } catch (Throwable ignore) {
+                    }
                 }
             }
         }
@@ -28357,12 +28377,18 @@ public class ChatActivity extends BaseFragment implements
             }
             if (obj != null) {
                 if (obj.getId() > 0 && (ReGramConfig.isAntiDelete() || ReGramConfig.isEditHistory())) {
-                    ReGramStore.markDeleted(dialog_id, obj.getId());
+                    try {
+                        ReGramStore.markDeleted(dialog_id, obj.getId());
+                    } catch (Throwable ignore) {
+                    }
                 }
                 if (obj.getId() > 0 && ReGramConfig.isAntiDelete()) {
                     obj.deleted = true;
                     if (chatAdapter != null) {
-                        chatAdapter.updateRowWithMessageObject(obj, false, false);
+                        try {
+                            chatAdapter.updateRowWithMessageObject(obj, false, false);
+                        } catch (Throwable ignore) {
+                        }
                     }
                     continue;
                 }

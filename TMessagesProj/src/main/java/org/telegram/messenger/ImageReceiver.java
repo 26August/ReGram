@@ -1845,10 +1845,14 @@ public class ImageReceiver implements NotificationCenter.NotificationCenterDeleg
         boolean clipAvatarShape = false;
         if (avatarShape != 0 && imageW > 0 && imageH > 0) {
             canvas.save();
-            clipAvatarShape = true;
-            AndroidUtilities.rectTmp.set(imageX, imageY, imageX + imageW, imageY + imageH);
-            org.telegram.ui.ActionBar.Theme.createAvatarShapePath(avatarShape, AndroidUtilities.rectTmp, avatarClipPath);
-            canvas.clipPath(avatarClipPath);
+            try {
+                AndroidUtilities.rectTmp.set(imageX, imageY, imageX + imageW, imageY + imageH);
+                org.telegram.ui.ActionBar.Theme.createAvatarShapePath(avatarShape, AndroidUtilities.rectTmp, avatarClipPath);
+                canvas.clipPath(avatarClipPath);
+                clipAvatarShape = true;
+            } catch (Throwable ignore) {
+                canvas.restore();
+            }
         }
         try {
             Drawable drawable = null;

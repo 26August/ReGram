@@ -11,14 +11,23 @@ use rusqlite::{params, Connection, OptionalExtension};
 uniffi::setup_scaffolding!();
 
 static DB: OnceLock<Mutex<Option<Connection>>> = OnceLock::new();
-static PATTERN: OnceLock<Mutex<String>> = OnceLock::new();
+struct RegexSlot {
+    pattern: String,
+    regex: Option<Regex>,
+}
+static PATTERN: OnceLock<Mutex<RegexSlot>> = OnceLock::new();
 
 fn db() -> &'static Mutex<Option<Connection>> {
     DB.get_or_init(|| Mutex::new(None))
 }
 
-fn current_pattern() -> &'static Mutex<String> {
-    PATTERN.get_or_init(|| Mutex::new(String::new()))
+fn current_pattern() -> &'static Mutex<RegexSlot> {
+    PATTERN.get_or_init(|| {
+        Mutex::new(RegexSlot {
+            pattern: String::new(),
+            regex: None,
+        })
+    })
 }
 
 fn with_db<T>(fallback: T, f: impl FnOnce(&Connection) -> T) -> T {
@@ -221,7 +230,8 @@ pub extern "system" fn Java_org_telegram_messenger_ReGramStore_nativeSetRegex(
         Ok(g) => g,
         Err(e) => e.into_inner(),
     };
-    *guard = value;
+    guard.regex = if value.is_empty() { None } else { Regex::new(&value).ok() };
+    guard.pattern = value;
 }
 
 #[no_mangle]
@@ -234,22 +244,22 @@ pub extern "system" fn Java_org_telegram_messenger_ReGramStore_nativeMatches(
         Some(t) => t,
         None => return JNI_FALSE,
     };
-    let pattern = match current_pattern().lock() {
-        Ok(g) => g.clone(),
-        Err(e) => e.into_inner().clone(),
+    let guard = match current_pattern().lock() {
+        Ok(g) => g,
+        Err(e) => e.into_inner(),
     };
-    if pattern.is_empty() {
+    if guard.pattern.is_empty() {
         return JNI_FALSE;
     }
-    match Regex::new(&pattern) {
-        Ok(re) => {
+    match &guard.regex {
+        Some(re) => {
             if re.is_match(&text) {
                 JNI_TRUE
             } else {
                 JNI_FALSE
             }
         }
-        Err(_) => JNI_FALSE,
+        None => JNI_FALSE,
     }
 }
 
