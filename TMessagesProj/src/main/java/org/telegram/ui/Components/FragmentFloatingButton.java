@@ -152,6 +152,14 @@ public class FragmentFloatingButton extends FrameLayout implements FactorAnimato
     private int themedIconColor;
     private boolean themedIconColorSet;
     private int themedBackgroundColor, themedBackgroundPressedColor;
+    private boolean tonalColors;
+
+    public void setTonalColors(boolean tonal) {
+        if (tonalColors != tonal) {
+            tonalColors = tonal;
+            updateColors();
+        }
+    }
 
     @Override
     public void updateColors() {
@@ -190,15 +198,18 @@ public class FragmentFloatingButton extends FrameLayout implements FactorAnimato
                 setBackground(themedBackground = Theme.createInsetRoundRectDrawable(themedBackgroundPressedColor = pressedColor, rad, dp(6)));
             }
         } else {
-            final int iconColor = Theme.getColor(Theme.key_chats_actionIcon, resourcesProvider);
+            final int iconColorKey = tonalColors ? Theme.key_m3_onSecondaryContainer : Theme.key_chats_actionIcon;
+            final int iconColor = Theme.getColor(iconColorKey, resourcesProvider);
             if (iconColor != themedIconColor || !themedIconColorSet) {
                 themedIconColor = iconColor;
                 themedIconColorSet = true;
                 imageView.setColorFilter(iconColor, PorterDuff.Mode.SRC_IN);
             }
-            progressView.setProgressColor(Theme.getColor(Theme.key_chats_actionIcon, resourcesProvider));
-            final int color = Theme.getColor(Theme.key_featuredStickers_addButton, resourcesProvider);
-            final int pressedColor = Theme.getColor(Theme.key_featuredStickers_addButtonPressed, resourcesProvider);
+            progressView.setProgressColor(Theme.getColor(iconColorKey, resourcesProvider));
+            final int color = Theme.getColor(tonalColors ? Theme.key_m3_secondaryContainer : Theme.key_featuredStickers_addButton, resourcesProvider);
+            final int pressedColor = tonalColors
+                ? Theme.blendOver(color, Theme.multAlpha(iconColor, 0.12f))
+                : Theme.getColor(Theme.key_featuredStickers_addButtonPressed, resourcesProvider);
             if (recolorBackground) {
                 if (color != themedBackgroundColor || pressedColor != themedBackgroundPressedColor) {
                     themedBackgroundColor = color;

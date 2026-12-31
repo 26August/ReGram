@@ -229,7 +229,7 @@ public class SettingsActivity extends BaseFragment implements NotificationCenter
             hasMainTabs = arguments.getBoolean("hasMainTabs", false);
         }
 
-        additionNavigationBarHeight = hasMainTabs ? dp(DialogsActivity.MAIN_TABS_HEIGHT_WITH_MARGINS) : 0;
+        additionNavigationBarHeight = hasMainTabs ? dp(DialogsActivity.MAIN_TABS_HEIGHT_WITH_MARGINS + 16) : 0;
         return super.onFragmentCreate();
     }
 
@@ -608,14 +608,14 @@ public class SettingsActivity extends BaseFragment implements NotificationCenter
     private int lastNavigationBarColor;
 
     public void updateColors() {
-        titleView.setTextColor(getThemedColor(Theme.key_m3_onPrimaryContainer));
-        subtitleView.setTextColor(Theme.multAlpha(getThemedColor(Theme.key_m3_onPrimaryContainer), 0.78f));
+        titleView.setTextColor(0xFFFFFFFF);
+        subtitleView.setTextColor(0xB3FFFFFF);
         if (heroCardBackground != null) {
-            heroCardBackground.setColor(getThemedColor(Theme.key_m3_primaryContainer));
+            heroCardBackground.setColor(0xFF2F3A4E); // ponytail: fixed dark tonal hero; promote to theme key if more variants needed
         }
         if (heroEditBackground != null) {
-            heroEditBackground.setColor(getThemedColor(Theme.key_m3_onPrimaryContainer));
-            heroEditButton.setTextColor(getThemedColor(Theme.key_m3_primaryContainer));
+            heroEditBackground.setColor(getThemedColor(Theme.key_m3_primaryContainer));
+            heroEditButton.setTextColor(getThemedColor(Theme.key_m3_onPrimaryContainer));
             heroQrBackground.setColor(getThemedColor(Theme.key_m3_secondaryContainer));
             heroQrButton.setTextColor(getThemedColor(Theme.key_m3_onSecondaryContainer));
         }
@@ -1396,6 +1396,9 @@ public class SettingsActivity extends BaseFragment implements NotificationCenter
             titleView.setTextColor(Theme.getColor(Theme.key_m3_onSurface, resourcesProvider));
             subtitleView.setTextColor(Theme.getColor(Theme.key_m3_onSurfaceVariant, resourcesProvider));
             valueView.setTextColor(Theme.getColor(Theme.key_m3_primary, resourcesProvider));
+            final int tonalBackground = hasBackground ? Theme.getColor(Theme.key_m3_secondaryContainer, resourcesProvider) : 0x00000000;
+            iconBackground.setColor(tonalBackground, tonalBackground);
+            iconView.setColorFilter(Theme.getColor(Theme.key_m3_onSecondaryContainer, resourcesProvider), PorterDuff.Mode.SRC_IN);
             iconBackground.setDrawBorder(hasBackground && (resourcesProvider != null ? resourcesProvider.isDark() : Theme.isCurrentThemeDark()));
         }
         @Override
@@ -1403,6 +1406,8 @@ public class SettingsActivity extends BaseFragment implements NotificationCenter
             colors.add(Theme.key_m3_onSurface);
             colors.add(Theme.key_m3_onSurfaceVariant);
             colors.add(Theme.key_m3_primary);
+            colors.add(Theme.key_m3_secondaryContainer);
+            colors.add(Theme.key_m3_onSecondaryContainer);
         }
 
         private boolean twoLines;
@@ -1418,7 +1423,6 @@ public class SettingsActivity extends BaseFragment implements NotificationCenter
             titleView.setTranslationX(icon == 0 ? dp(2) : 0);
             subtitleView.setTranslationX(icon == 0 ? dp(2) : 0);
 
-            iconBackground.setColor(iconColorTop, iconColorBottom);
             iconView.setImageResource(icon);
             titleView.setText(title);
             subtitleView.setVisibility((twoLines = !TextUtils.isEmpty(subtitle)) ? View.VISIBLE : View.GONE);
