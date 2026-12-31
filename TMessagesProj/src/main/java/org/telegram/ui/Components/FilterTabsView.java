@@ -362,6 +362,9 @@ public class FilterTabsView extends FrameLayout {
                     textPaint.setColor(ColorUtils.blendARGB(color1, color2, animationValue));
                 }
             }
+            if (activeTextColorKey == Theme.key_actionBarTabActiveText && unactiveTextColorKey == Theme.key_actionBarTabUnactiveText) {
+                textPaint.setColor(Theme.getColor(currentTab.id == selectedTabId ? Theme.key_m3_onSecondaryContainer : Theme.key_m3_onSurfaceVariant, resourcesProvider));
+            }
             emojiColorFilter = new PorterDuffColorFilter(textPaint.getColor(), PorterDuff.Mode.SRC_IN);
 
             float counterWidth;
@@ -1649,7 +1652,8 @@ public class FilterTabsView extends FrameLayout {
 
             final int y = listView.getTop() + listView.getMeasuredHeight() / 2 - dp(14);
             selectorDrawable.setBounds((int) (indicatorX - dp(TAB_INTERNAL_PADDING) - add), y, (int) (indicatorX + indicatorWidth + dp(TAB_INTERNAL_PADDING) + add), y + dp(28));
-            selectorDrawable.setAlpha(31);
+            selectorDrawable.setColor(Theme.getColor(Theme.key_m3_secondaryContainer, resourcesProvider));
+            selectorDrawable.setAlpha(255);
             selectorDrawable.draw(canvas);
             canvas.restore();
         }

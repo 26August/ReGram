@@ -3195,6 +3195,27 @@ public class Theme {
     public static final int key_glass_tabSelectedText = colorsCount++;
     public static final int key_glass_tabUnselected = colorsCount++;
 
+    public static final int key_m3_primary = colorsCount++;
+    public static final int key_m3_onPrimary = colorsCount++;
+    public static final int key_m3_primaryContainer = colorsCount++;
+    public static final int key_m3_onPrimaryContainer = colorsCount++;
+    public static final int key_m3_secondaryContainer = colorsCount++;
+    public static final int key_m3_onSecondaryContainer = colorsCount++;
+    public static final int key_m3_surface = colorsCount++;
+    public static final int key_m3_onSurface = colorsCount++;
+    public static final int key_m3_onSurfaceVariant = colorsCount++;
+    public static final int key_m3_surfaceContainerHigh = colorsCount++;
+    public static final int key_m3_surfaceContainerLow = colorsCount++;
+    public static final int key_m3_tertiaryContainer = colorsCount++;
+    public static final int key_m3_onTertiaryContainer = colorsCount++;
+    public static final int key_m3_outlineVariant = colorsCount++;
+
+    public static final int AVATAR_SHAPE_CIRCLE = 0;
+    public static final int AVATAR_SHAPE_ROUNDED_SQUARE = 1;
+    public static final int AVATAR_SHAPE_COOKIE9 = 2;
+    public static final int AVATAR_SHAPE_COOKIE6 = 3;
+    public static final int AVATAR_SHAPE_CLOVER4 = 4;
+
     public static final int key_botKeyboard_button_primary = colorsCount++;
     public static final int key_botKeyboard_button_danger = colorsCount++;
     public static final int key_botKeyboard_button_success = colorsCount++;
@@ -5776,6 +5797,7 @@ public class Theme {
     }
 
     private static void applyCalculatedTableColors(SparseIntArray sourceColors, SparseIntArray colors, boolean isDarkTheme) {
+        applyExpressiveColors(colors, isDarkTheme);
         final int inBubble = colors.get(key_chat_inBubble, defaultColors[key_chat_inBubble]);
         final int outBubble = tableOutBubble(colors);
         if (sourceColors.indexOfKey(key_chat_inTableBackground) < 0) {
@@ -5798,6 +5820,71 @@ public class Theme {
             final int replyText = colors.get(key_chat_inReplyMessageText, defaultColors[key_chat_inReplyMessageText]);
             colors.put(key_chat_inDivider, multAlpha(replyText, .2f));
         }
+    }
+
+    private static void applyExpressiveColors(SparseIntArray colors, boolean dark) {
+        // Material 3 Expressive baseline palette (seed #2563EB), always coherent for custom themes.
+        colors.put(key_m3_primary, dark ? 0xFFB4C5FF : 0xFF0053DB);
+        colors.put(key_m3_onPrimary, dark ? 0xFF002A78 : 0xFFFFFFFF);
+        colors.put(key_m3_primaryContainer, dark ? 0xFF003EA8 : 0xFFDBE1FF);
+        colors.put(key_m3_onPrimaryContainer, dark ? 0xFFDBE1FF : 0xFF003EA8);
+        colors.put(key_m3_secondaryContainer, dark ? 0xFF444364 : 0xFFE2DFFF);
+        colors.put(key_m3_onSecondaryContainer, dark ? 0xFFE2DFFF : 0xFF444364);
+        colors.put(key_m3_surface, dark ? 0xFF10131C : 0xFFFAF8FF);
+        colors.put(key_m3_onSurface, dark ? 0xFFE1E2EF : 0xFF191B25);
+        colors.put(key_m3_onSurfaceVariant, dark ? 0xFFC3C6D6 : 0xFF434654);
+        colors.put(key_m3_surfaceContainerHigh, dark ? 0xFF272A34 : 0xFFE6E7F5);
+        colors.put(key_m3_surfaceContainerLow, dark ? 0xFF191B25 : 0xFFF2F3FF);
+        colors.put(key_m3_tertiaryContainer, dark ? 0xFF4E3E6E : 0xFFEBDDFF);
+        colors.put(key_m3_onTertiaryContainer, dark ? 0xFFEBDDFF : 0xFF4E3E6E);
+        colors.put(key_m3_outlineVariant, dark ? 0xFF434654 : 0xFFC3C6D6);
+        colors.put(key_glass_targetMainTabs, dark ? 0xFF272A34 : 0xFFE6E7F5);
+        colors.put(key_glass_targetMainTopPanel, dark ? 0xFF272A34 : 0xFFE6E7F5);
+        colors.put(key_glass_tabSelected, dark ? 0xFF444364 : 0xFFE2DFFF);
+        colors.put(key_glass_tabSelectedText, dark ? 0xFFE2DFFF : 0xFF444364);
+        colors.put(key_glass_tabUnselected, dark ? 0xFFC3C6D6 : 0xFF434654);
+    }
+
+    public static Path createAvatarShapePath(int shape, RectF rect, Path path) {
+        path.reset();
+        final float cx = rect.centerX(), cy = rect.centerY();
+        final float r = Math.min(rect.width(), rect.height()) / 2f;
+        if (shape == AVATAR_SHAPE_CIRCLE || r <= 0) {
+            path.addOval(rect, Path.Direction.CW);
+        } else if (shape == AVATAR_SHAPE_ROUNDED_SQUARE) {
+            final float rad = rect.width() * 0.28f;
+            path.addRoundRect(rect, rad, rad, Path.Direction.CW);
+        } else if (shape == AVATAR_SHAPE_CLOVER4) {
+            final int steps = 96;
+            for (int i = 0; i < steps; i++) {
+                double a = Math.PI * 2 * i / steps;
+                float rr = r * (float) (0.74 + 0.26 * Math.abs(Math.cos(a * 2)));
+                float x = cx + (float) Math.cos(a - Math.PI / 2) * rr;
+                float y = cy + (float) Math.sin(a - Math.PI / 2) * rr;
+                if (i == 0) path.moveTo(x, y); else path.lineTo(x, y);
+            }
+            path.close();
+        } else {
+            final int sides = shape == AVATAR_SHAPE_COOKIE6 ? 6 : 9;
+            final float t = shape == AVATAR_SHAPE_COOKIE6 ? 0.25f : 0.18f;
+            float[] px = new float[sides], py = new float[sides];
+            for (int i = 0; i < sides; i++) {
+                double a = -Math.PI / 2 + Math.PI * 2 * i / sides;
+                px[i] = cx + (float) Math.cos(a) * r;
+                py[i] = cy + (float) Math.sin(a) * r;
+            }
+            for (int i = 0; i < sides; i++) {
+                int prev = (i + sides - 1) % sides, next = (i + 1) % sides;
+                float ax = px[i] + (px[prev] - px[i]) * t;
+                float ay = py[i] + (py[prev] - py[i]) * t;
+                float bx = px[i] + (px[next] - px[i]) * t;
+                float by = py[i] + (py[next] - py[i]) * t;
+                if (i == 0) path.moveTo(ax, ay); else path.lineTo(ax, ay);
+                path.quadTo(px[i], py[i], bx, by);
+            }
+            path.close();
+        }
+        return path;
     }
 
     private static void applyCalculatedArticleCodeColors(SparseIntArray sourceColors, SparseIntArray colors, boolean isDarkTheme) {

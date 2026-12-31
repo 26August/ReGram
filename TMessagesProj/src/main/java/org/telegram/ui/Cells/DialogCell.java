@@ -760,7 +760,8 @@ public class DialogCell extends BaseCell implements StoriesListPlaceProvider.Ava
         Theme.createDialogsResources(context);
         drawMonoforumAvatar = false;
         drawCommunityAvatar = false;
-        avatarImage.setRoundRadius(dp(26));
+        avatarImage.setRoundRadius(0);
+        avatarImage.setAvatarShape(Theme.AVATAR_SHAPE_CIRCLE);
         for (int i = 0; i < thumbImage.length; ++i) {
             thumbImage[i] = new ImageReceiver(this);
             thumbImage[i].ignoreNotifications = true;
@@ -3336,7 +3337,8 @@ public class DialogCell extends BaseCell implements StoriesListPlaceProvider.Ava
             }
             drawMonoforumAvatar = false;
             drawCommunityAvatar = false;
-            avatarImage.setRoundRadius(dp(26));
+            avatarImage.setAvatarShape(Theme.AVATAR_SHAPE_CIRCLE);
+            avatarImage.setRoundRadius(0);
             drawUnmute = false;
         } else {
             int oldUnreadCount = unreadCount;
@@ -3780,18 +3782,24 @@ public class DialogCell extends BaseCell implements StoriesListPlaceProvider.Ava
             }
             drawMonoforumAvatar = !isFolderCell() && chat != null && chat.monoforum;
 
-            final int avatarRadius;
-            if (drawMonoforumAvatar) {
-                avatarRadius = 1;
-            } else if (drawCommunityAvatar) {
-                avatarRadius = dp(12);
-            } else if (chat != null && chat.forum && currentDialogFolderId == 0 && !useFromUserAsAvatar || !isSavedDialog && user != null && user.self && MessagesController.getInstance(currentAccount).savedViewAsChats) {
-                avatarRadius = dp(16);
-            } else {
-                avatarRadius = dp(28);
+            int avatarShape = Theme.AVATAR_SHAPE_CIRCLE;
+            if (!useFromUserAsAvatar && currentDialogFolderId == 0) {
+                if (user != null) {
+                    if (UserObject.isUserSelf(user) && !isMonoForumTopicDialog && (isSavedDialog || !useMeForMyMessages || MessagesController.getInstance(currentAccount).savedViewAsChats)) {
+                        avatarShape = Theme.AVATAR_SHAPE_CLOVER4;
+                    }
+                } else if (chat != null && !drawCommunityAvatar && !chat.monoforum) {
+                    if (ChatObject.isForum(chat)) {
+                        avatarShape = Theme.AVATAR_SHAPE_ROUNDED_SQUARE;
+                    } else if (ChatObject.isChannelAndNotMegaGroup(chat)) {
+                        avatarShape = Theme.AVATAR_SHAPE_COOKIE6;
+                    } else {
+                        avatarShape = Theme.AVATAR_SHAPE_COOKIE9;
+                    }
+                }
             }
-
-            avatarImage.setRoundRadius(avatarRadius);
+            avatarImage.setAvatarShape(avatarShape);
+            avatarImage.setRoundRadius(0);
         }
         if (!isTopic && (getMeasuredWidth() != 0 || getMeasuredHeight() != 0)) {
             rebuildLayout = true;

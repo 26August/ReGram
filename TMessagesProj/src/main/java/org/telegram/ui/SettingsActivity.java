@@ -32,6 +32,7 @@ import android.graphics.PorterDuffColorFilter;
 import android.graphics.Shader;
 import android.graphics.drawable.Drawable;
 import android.graphics.drawable.GradientDrawable;
+import android.graphics.drawable.InsetDrawable;
 import android.media.MediaCodecInfo;
 import android.media.MediaCodecList;
 import android.os.Build;
@@ -186,6 +187,11 @@ public class SettingsActivity extends BaseFragment implements NotificationCenter
     private TextView titleView;
     private TextView subtitleView;
     private TextView versionView;
+    private TextView heroEditButton;
+    private TextView heroQrButton;
+    private GradientDrawable heroCardBackground;
+    private GradientDrawable heroEditBackground;
+    private GradientDrawable heroQrBackground;
     public boolean hasMainTabs;
 
     private View navigationBar;
@@ -328,7 +334,7 @@ public class SettingsActivity extends BaseFragment implements NotificationCenter
         listView = new UniversalRecyclerView(this, this::fillItems, this::onClick, this::onLongClick);
         listView.setCaptureSectionsDecoratorAllowed(true);
         listView.adapter.setApplyBackground(false);
-        listView.setSections();
+        listView.setSections(dp(12), dp(20), false);
         listView.setSectionsDrawBackground(true);
         BaseFragmentSimpleGlass.setListViewParams(listView, 0, 0, dp(12), additionNavigationBarHeight);
         listView.setClipToPadding(false);
@@ -407,7 +413,9 @@ public class SettingsActivity extends BaseFragment implements NotificationCenter
 
         avatarDrawable = new AvatarDrawable();
         avatarView = new BackupImageView(context);
-        avatarView.setRoundRadius(dp(90));
+        avatarView.setRoundRadius(0);
+        avatarView.getImageReceiver().setRoundRadius(0);
+        avatarView.getImageReceiver().setAvatarShape(Theme.AVATAR_SHAPE_COOKIE9);
         avatarContainer.addView(avatarView, LayoutHelper.createFrame(LayoutHelper.MATCH_PARENT, LayoutHelper.MATCH_PARENT));
 
         avatarProgressView = new RadialProgressView(context) {
@@ -463,6 +471,46 @@ public class SettingsActivity extends BaseFragment implements NotificationCenter
         subtitleView.setSingleLine();
         subtitleView.setEllipsize(TextUtils.TruncateAt.END);
         topView.addView(subtitleView, LayoutHelper.createFrame(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT, Gravity.CENTER_HORIZONTAL | Gravity.TOP, 0, 168 - 12, 0, 0));
+
+        heroCardBackground = new GradientDrawable();
+        heroCardBackground.setShape(GradientDrawable.RECTANGLE);
+        heroCardBackground.setCornerRadius(dp(32));
+        topView.setBackground(new InsetDrawable(heroCardBackground, dp(10), dp(2), dp(10), dp(8)));
+
+        heroEditBackground = new GradientDrawable();
+        heroEditBackground.setShape(GradientDrawable.RECTANGLE);
+        heroEditBackground.setCornerRadius(dp(20));
+        heroEditButton = new TextView(context);
+        heroEditButton.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 14);
+        heroEditButton.setTypeface(AndroidUtilities.bold());
+        heroEditButton.setGravity(Gravity.CENTER);
+        heroEditButton.setSingleLine();
+        heroEditButton.setText(getString(R.string.Edit));
+        heroEditButton.setBackground(heroEditBackground);
+        heroEditButton.setOnClickListener(v -> presentSettingFragment(new UserInfoActivity()));
+
+        heroQrBackground = new GradientDrawable();
+        heroQrBackground.setShape(GradientDrawable.RECTANGLE);
+        heroQrBackground.setCornerRadius(dp(20));
+        heroQrButton = new TextView(context);
+        heroQrButton.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 14);
+        heroQrButton.setTypeface(AndroidUtilities.bold());
+        heroQrButton.setGravity(Gravity.CENTER);
+        heroQrButton.setSingleLine();
+        heroQrButton.setText(getString(R.string.QrCode));
+        heroQrButton.setBackground(heroQrBackground);
+        heroQrButton.setOnClickListener(v -> {
+            final Bundle args = new Bundle();
+            args.putLong("user_id", getUserConfig().getClientUserId());
+            args.putBoolean(QrShareActivity.ARG_IMMEDIATE, true);
+            presentFragment(new QrShareActivity(args));
+        });
+
+        LinearLayout heroActions = new LinearLayout(context);
+        heroActions.setOrientation(LinearLayout.HORIZONTAL);
+        heroActions.addView(heroEditButton, LayoutHelper.createLinear(0, 38, 1f, Gravity.CENTER_VERTICAL, 0, 0, 6, 0));
+        heroActions.addView(heroQrButton, LayoutHelper.createLinear(0, 38, 1f, Gravity.CENTER_VERTICAL, 6, 0, 0, 0));
+        topView.addView(heroActions, LayoutHelper.createFrame(LayoutHelper.MATCH_PARENT, 38, Gravity.CENTER_HORIZONTAL | Gravity.TOP, 20, 180, 20, 0));
 
         versionView = new TextView(context);
         versionView.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 14);
@@ -560,8 +608,17 @@ public class SettingsActivity extends BaseFragment implements NotificationCenter
     private int lastNavigationBarColor;
 
     public void updateColors() {
-        titleView.setTextColor(getThemedColor(Theme.key_windowBackgroundWhiteBlackText));
-        subtitleView.setTextColor(getThemedColor(Theme.key_windowBackgroundWhiteGrayText));
+        titleView.setTextColor(getThemedColor(Theme.key_m3_onPrimaryContainer));
+        subtitleView.setTextColor(Theme.multAlpha(getThemedColor(Theme.key_m3_onPrimaryContainer), 0.78f));
+        if (heroCardBackground != null) {
+            heroCardBackground.setColor(getThemedColor(Theme.key_m3_primaryContainer));
+        }
+        if (heroEditBackground != null) {
+            heroEditBackground.setColor(getThemedColor(Theme.key_m3_onPrimaryContainer));
+            heroEditButton.setTextColor(getThemedColor(Theme.key_m3_primaryContainer));
+            heroQrBackground.setColor(getThemedColor(Theme.key_m3_secondaryContainer));
+            heroQrButton.setTextColor(getThemedColor(Theme.key_m3_onSecondaryContainer));
+        }
         searchItem.updateColor();
 
         final int navigationBarColor = getThemedColor(Theme.key_windowBackgroundWhite);
@@ -737,7 +794,7 @@ public class SettingsActivity extends BaseFragment implements NotificationCenter
             return;
         }
 
-        items.add(UItem.asCustomShadow(topView, 200 - 12));
+        items.add(UItem.asCustomShadow(topView, 236 - 12));
 
         accountNumbers.clear();
         for (int a = 0; a < UserConfig.MAX_ACCOUNT_COUNT; a++) {
@@ -1313,6 +1370,7 @@ public class SettingsActivity extends BaseFragment implements NotificationCenter
 
             titleView = new TextView(context);
             titleView.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 16);
+            titleView.setTypeface(AndroidUtilities.bold());
             textLayout.addView(titleView, LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT, 0, 0, 0, 0));
 
             subtitleView = new TextView(context);
@@ -1324,9 +1382,9 @@ public class SettingsActivity extends BaseFragment implements NotificationCenter
             if (LocaleController.isRTL) {
                 addView(valueView, LayoutHelper.createLinear(LayoutHelper.WRAP_CONTENT, LayoutHelper.WRAP_CONTENT, Gravity.CENTER_VERTICAL, 20, 0, 0, 0));
                 addView(textLayout, LayoutHelper.createLinear(0, LayoutHelper.WRAP_CONTENT, 1, Gravity.CENTER_VERTICAL | Gravity.FILL_HORIZONTAL, 20, 0, mini ? 12 : 18, 0));
-                addView(iconLayout, LayoutHelper.createLinear(28, 28, Gravity.CENTER_VERTICAL | Gravity.RIGHT, 0, 0, mini ? 9 : 18, 0));
+                addView(iconLayout, LayoutHelper.createLinear(32, 32, Gravity.CENTER_VERTICAL | Gravity.RIGHT, 0, 0, mini ? 9 : 18, 0));
             } else {
-                addView(iconLayout, LayoutHelper.createLinear(28, 28, Gravity.CENTER_VERTICAL | Gravity.LEFT, mini ? 9 : 18, 0, 0, 0));
+                addView(iconLayout, LayoutHelper.createLinear(32, 32, Gravity.CENTER_VERTICAL | Gravity.LEFT, mini ? 9 : 18, 0, 0, 0));
                 addView(textLayout, LayoutHelper.createLinear(0, LayoutHelper.WRAP_CONTENT, 1, Gravity.CENTER_VERTICAL | Gravity.FILL_HORIZONTAL,  mini ? 12 : 18, 0, 20, 0));
                 addView(valueView, LayoutHelper.createLinear(LayoutHelper.WRAP_CONTENT, LayoutHelper.WRAP_CONTENT, Gravity.CENTER_VERTICAL, 0, 0, 20, 0));
             }
@@ -1335,16 +1393,16 @@ public class SettingsActivity extends BaseFragment implements NotificationCenter
 
         @Override
         public void updateColors() {
-            titleView.setTextColor(Theme.getColor(Theme.key_windowBackgroundWhiteBlackText, resourcesProvider));
-            subtitleView.setTextColor(Theme.getColor(Theme.key_windowBackgroundWhiteGrayText, resourcesProvider));
-            valueView.setTextColor(Theme.getColor(Theme.key_windowBackgroundWhiteBlueText, resourcesProvider));
+            titleView.setTextColor(Theme.getColor(Theme.key_m3_onSurface, resourcesProvider));
+            subtitleView.setTextColor(Theme.getColor(Theme.key_m3_onSurfaceVariant, resourcesProvider));
+            valueView.setTextColor(Theme.getColor(Theme.key_m3_primary, resourcesProvider));
             iconBackground.setDrawBorder(hasBackground && (resourcesProvider != null ? resourcesProvider.isDark() : Theme.isCurrentThemeDark()));
         }
         @Override
         public void addColorKeys(HashSet<Integer> colors) {
-            colors.add(Theme.key_windowBackgroundWhiteBlackText);
-            colors.add(Theme.key_windowBackgroundWhiteGrayText);
-            colors.add(Theme.key_windowBackgroundWhiteBlueText);
+            colors.add(Theme.key_m3_onSurface);
+            colors.add(Theme.key_m3_onSurfaceVariant);
+            colors.add(Theme.key_m3_primary);
         }
 
         private boolean twoLines;
@@ -1378,7 +1436,7 @@ public class SettingsActivity extends BaseFragment implements NotificationCenter
         protected void onMeasure(int widthMeasureSpec, int heightMeasureSpec) {
             super.onMeasure(
                 MeasureSpec.makeMeasureSpec(MeasureSpec.getSize(widthMeasureSpec), MeasureSpec.EXACTLY),
-                MeasureSpec.makeMeasureSpec(dp(mini ? 44 : twoLines ? 60 : 50), MeasureSpec.EXACTLY)
+                MeasureSpec.makeMeasureSpec(dp(mini ? 44 : twoLines ? 66 : 56), MeasureSpec.EXACTLY)
             );
         }
 
@@ -1406,7 +1464,7 @@ public class SettingsActivity extends BaseFragment implements NotificationCenter
 
             @Override
             public void draw(@NonNull Canvas canvas) {
-                final float r = dp(10);
+                final float r = dp(16);
                 AndroidUtilities.rectTmp.set(getBounds());
                 matrix.reset();
                 matrix.postTranslate(AndroidUtilities.rectTmp.left, AndroidUtilities.rectTmp.top);

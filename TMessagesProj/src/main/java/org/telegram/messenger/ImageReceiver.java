@@ -333,6 +333,8 @@ public class ImageReceiver implements NotificationCenter.NotificationCenterDeleg
     private final RectF roundRect = new RectF();
     private final Matrix shaderMatrix = new Matrix();
     private final Path roundPath = new Path();
+    private final Path avatarClipPath = new Path();
+    private int avatarShape;
     private static final float[] radii = new float[8];
     private float overrideAlpha = 1.0f;
     private int isPressed;
@@ -1840,6 +1842,14 @@ public class ImageReceiver implements NotificationCenter.NotificationCenterDeleg
             canvas.clipRect(imageX, imageY, imageX + imageW, imageY + imageH);
             canvas.drawColor(0xff000000);
         }
+        boolean clipAvatarShape = false;
+        if (avatarShape != 0 && imageW > 0 && imageH > 0) {
+            canvas.save();
+            clipAvatarShape = true;
+            AndroidUtilities.rectTmp.set(imageX, imageY, imageX + imageW, imageY + imageH);
+            org.telegram.ui.ActionBar.Theme.createAvatarShapePath(avatarShape, AndroidUtilities.rectTmp, avatarClipPath);
+            canvas.clipPath(avatarClipPath);
+        }
         try {
             Drawable drawable = null;
             AnimatedFileDrawable animation;
@@ -2034,6 +2044,9 @@ public class ImageReceiver implements NotificationCenter.NotificationCenterDeleg
             }
         } catch (Exception e) {
             FileLog.e(e);
+        }
+        if (clipAvatarShape) {
+            canvas.restore();
         }
         if (gradientBitmap != null && currentImageKey != null) {
             canvas.restore();
@@ -2467,6 +2480,17 @@ public class ImageReceiver implements NotificationCenter.NotificationCenterDeleg
 
     public void setRoundRadius(int value) {
         setRoundRadius(new int[]{value, value, value, value});
+    }
+
+    public int getAvatarShape() {
+        return avatarShape;
+    }
+
+    public void setAvatarShape(int shape) {
+        if (avatarShape != shape) {
+            avatarShape = shape;
+            invalidate();
+        }
     }
 
     public void setRoundRadius(int tl, int tr, int br, int bl) {

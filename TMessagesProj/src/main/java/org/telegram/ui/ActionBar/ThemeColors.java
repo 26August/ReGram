@@ -912,11 +912,26 @@ public class ThemeColors {
 
         defaultColors[key_glass_defaultIcon] = 0x991B2227; //0xFF747875;
         defaultColors[key_glass_defaultText] = 0x991B2227; //0xFF737876;
-        defaultColors[key_glass_targetMainTabs] = 0xFFFFFFFF;
-        defaultColors[key_glass_targetMainTopPanel] = 0xFFFFFFFF;
-        defaultColors[key_glass_tabSelected] = 0xFF1a91e6;
-        defaultColors[key_glass_tabSelectedText] = 0xFF0d7fcf;
-        defaultColors[key_glass_tabUnselected] = 0xFF1A1D21;
+        defaultColors[key_glass_targetMainTabs] = 0xFFE6E7F5;
+        defaultColors[key_glass_targetMainTopPanel] = 0xFFE6E7F5;
+        defaultColors[key_glass_tabSelected] = 0xFFE2DFFF;
+        defaultColors[key_glass_tabSelectedText] = 0xFF444364;
+        defaultColors[key_glass_tabUnselected] = 0xFF434654;
+
+        defaultColors[key_m3_primary] = 0xFF0053DB;
+        defaultColors[key_m3_onPrimary] = 0xFFFFFFFF;
+        defaultColors[key_m3_primaryContainer] = 0xFFDBE1FF;
+        defaultColors[key_m3_onPrimaryContainer] = 0xFF003EA8;
+        defaultColors[key_m3_secondaryContainer] = 0xFFE2DFFF;
+        defaultColors[key_m3_onSecondaryContainer] = 0xFF444364;
+        defaultColors[key_m3_surface] = 0xFFFAF8FF;
+        defaultColors[key_m3_onSurface] = 0xFF191B25;
+        defaultColors[key_m3_onSurfaceVariant] = 0xFF434654;
+        defaultColors[key_m3_surfaceContainerHigh] = 0xFFE6E7F5;
+        defaultColors[key_m3_surfaceContainerLow] = 0xFFF2F3FF;
+        defaultColors[key_m3_tertiaryContainer] = 0xFFEBDDFF;
+        defaultColors[key_m3_onTertiaryContainer] = 0xFF4E3E6E;
+        defaultColors[key_m3_outlineVariant] = 0xFFC3C6D6;
 
         defaultColors[key_botKeyboard_button_danger] = 0xFFdb4646;
         defaultColors[key_botKeyboard_button_primary] = TELEGRAM_COLOR;
@@ -1791,6 +1806,20 @@ public class ThemeColors {
         colorKeysMap.put(key_glass_targetMainTopPanel, "glass_targetMainTopPanel");
         colorKeysMap.put(key_glass_tabSelectedText, "glass_tabSelectedText");
         colorKeysMap.put(key_glass_tabUnselected, "glass_tabUnselected");
+        colorKeysMap.put(key_m3_primary, "m3Primary");
+        colorKeysMap.put(key_m3_onPrimary, "m3OnPrimary");
+        colorKeysMap.put(key_m3_primaryContainer, "m3PrimaryContainer");
+        colorKeysMap.put(key_m3_onPrimaryContainer, "m3OnPrimaryContainer");
+        colorKeysMap.put(key_m3_secondaryContainer, "m3SecondaryContainer");
+        colorKeysMap.put(key_m3_onSecondaryContainer, "m3OnSecondaryContainer");
+        colorKeysMap.put(key_m3_surface, "m3Surface");
+        colorKeysMap.put(key_m3_onSurface, "m3OnSurface");
+        colorKeysMap.put(key_m3_onSurfaceVariant, "m3OnSurfaceVariant");
+        colorKeysMap.put(key_m3_surfaceContainerHigh, "m3SurfaceContainerHigh");
+        colorKeysMap.put(key_m3_surfaceContainerLow, "m3SurfaceContainerLow");
+        colorKeysMap.put(key_m3_tertiaryContainer, "m3TertiaryContainer");
+        colorKeysMap.put(key_m3_onTertiaryContainer, "m3OnTertiaryContainer");
+        colorKeysMap.put(key_m3_outlineVariant, "m3OutlineVariant");
         colorKeysMap.put(key_botKeyboard_button_danger, "botKeyboard_button_danger");
         colorKeysMap.put(key_botKeyboard_button_primary, "botKeyboard_button_primary");
         colorKeysMap.put(key_botKeyboard_button_success, "botKeyboard_button_success");
