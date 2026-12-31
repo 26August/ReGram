@@ -186,6 +186,7 @@ import org.telegram.messenger.NotificationCenter;
 import org.telegram.messenger.NotificationsController;
 import org.telegram.messenger.R;
 import org.telegram.messenger.ReGramConfig;
+import org.telegram.messenger.ReGramStore;
 import org.telegram.messenger.RichMessageLayout;
 import org.telegram.messenger.RichQuote;
 import org.telegram.messenger.SecretChatHelper;
@@ -1569,6 +1570,14 @@ public class ChatActivity extends BaseFragment implements
     }
 
     public void updateMessages(ArrayList<MessageObject> messageObjects, boolean replace) {
+        if (ReGramConfig.isAntiDelete() || ReGramConfig.isEditHistory()) {
+            for (int i = 0; i < messageObjects.size(); i++) {
+                MessageObject m = messageObjects.get(i);
+                if (m != null && m.getId() > 0 && m.messageOwner != null && m.messageText != null) {
+                    ReGramStore.recordMessage(dialog_id, m.getId(), m.messageText.toString(), m.messageOwner.date);
+                }
+            }
+        }
         for (int i = 0; i < messageObjects.size(); i++) {
             chatAdapter.updateRowWithMessageObject(messageObjects.get(i), false, replace);
         }
@@ -27182,6 +27191,25 @@ public class ChatActivity extends BaseFragment implements
     }
     private void processNewMessages(ArrayList<MessageObject> arr, final boolean animatedFromBottom) {
         FileLog.d("processNewMessages " + arr.size() + " messages");
+        if (ReGramConfig.isRegexFilterEnabled() && dialog_id < 0 && !arr.isEmpty()) {
+            for (int i = arr.size() - 1; i >= 0; i--) {
+                MessageObject m = arr.get(i);
+                if (m != null && m.messageText != null && ReGramStore.matchesRegex(m.messageText.toString())) {
+                    arr.remove(i);
+                }
+            }
+            if (arr.isEmpty()) {
+                return;
+            }
+        }
+        if (ReGramConfig.isAntiDelete() || ReGramConfig.isEditHistory()) {
+            for (int i = 0; i < arr.size(); i++) {
+                MessageObject m = arr.get(i);
+                if (m != null && m.getId() > 0 && m.messageOwner != null && m.messageText != null) {
+                    ReGramStore.recordMessage(dialog_id, m.getId(), m.messageText.toString(), m.messageOwner.date);
+                }
+            }
+        }
         layOutWidgetsForSideMenu(arr);
 
         final boolean isBot = UserObject.isBot(currentUser);
@@ -28328,6 +28356,16 @@ public class ChatActivity extends BaseFragment implements
                 updateReplyMessageOwners(mid, null);
             }
             if (obj != null) {
+                if (obj.getId() > 0 && (ReGramConfig.isAntiDelete() || ReGramConfig.isEditHistory())) {
+                    ReGramStore.markDeleted(dialog_id, obj.getId());
+                }
+                if (obj.getId() > 0 && ReGramConfig.isAntiDelete()) {
+                    obj.deleted = true;
+                    if (chatAdapter != null) {
+                        chatAdapter.updateRowWithMessageObject(obj, false, false);
+                    }
+                    continue;
+                }
                 if (obj.messageOwner.reply_to != null && !(obj.messageOwner.action instanceof TLGen_MessageAction_messageActionPinMessage)) {
                     int replyId = obj.getReplyAnyMsgId();
                     if (threadMessageObject != null && threadMessageObject.getId() == replyId) {

@@ -1309,6 +1309,7 @@ public class ChatMessageCell extends BaseCell implements SeekBar.SeekBarDelegate
     private boolean otherPressed;
     private boolean photoNotSet;
     private RectF deleteProgressRect = new RectF();
+    private final Paint regramDeletedPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
     RectF rect = new RectF();
     private TLObject photoParentObject;
     private ImageLocation currentPhotoLocation;
@@ -19157,6 +19158,11 @@ public class ChatMessageCell extends BaseCell implements SeekBar.SeekBarDelegate
         }
         if (currentMessageObject != null && currentMessageObject.isRoundVideo()) {
             currentBackgroundDrawable.setRoundingRadius(0);
+        }
+        if (currentMessageObject != null && currentMessageObject.deleted && ReGramConfig.isAntiDelete()) {
+            regramDeletedPaint.setColor(getThemedColor(Theme.key_chat_inTimeText));
+            regramDeletedPaint.setTextSize(dp(12));
+            canvas.drawText("\uD83D\uDDD1", getWidth() - dp(22), dp(18), regramDeletedPaint);
         }
         canvas.restoreToCount(restoreCount);
 
