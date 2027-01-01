@@ -4066,9 +4066,8 @@ public class EmojiView extends FrameLayout implements
         private int currentButtonState;
         private AnimatorSet stateAnimator;
         public void updateState(int state, boolean animated) {
-            if (ReGramConfig.isHidePremiumNoise() && state == BUTTON_STATE_LOCKED) {
-                state = BUTTON_STATE_EMPTY;
-            }
+            final int stateFinal = ReGramConfig.isHidePremiumNoise() && state == BUTTON_STATE_LOCKED ? BUTTON_STATE_EMPTY : state;
+            state = stateFinal;
             if ((state == BUTTON_STATE_EMPTY) != (currentButtonState == BUTTON_STATE_EMPTY)) {
                 requestLayout();
             }
@@ -4106,9 +4105,9 @@ public class EmojiView extends FrameLayout implements
 
                     @Override
                     public void onAnimationEnd(Animator animation) {
-                        premiumButtonView.setVisibility(state == BUTTON_STATE_LOCKED ? View.VISIBLE : View.GONE);
-                        addButtonView.setVisibility(state == BUTTON_STATE_ADD ? View.VISIBLE : View.GONE);
-                        removeButtonView.setVisibility(state == BUTTON_STATE_REMOVE ? View.VISIBLE : View.GONE);
+                        premiumButtonView.setVisibility(stateFinal == BUTTON_STATE_LOCKED ? View.VISIBLE : View.GONE);
+                        addButtonView.setVisibility(stateFinal == BUTTON_STATE_ADD ? View.VISIBLE : View.GONE);
+                        removeButtonView.setVisibility(stateFinal == BUTTON_STATE_REMOVE ? View.VISIBLE : View.GONE);
                     }
                 });
                 stateAnimator.setDuration(250);
