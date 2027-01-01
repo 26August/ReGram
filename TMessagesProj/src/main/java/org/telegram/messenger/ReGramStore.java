@@ -27,10 +27,16 @@ public final class ReGramStore {
     }
 
     private static native boolean nativeInit(String path);
-    private static native void nativeRecord(long dialogId, int messageId, String text, int date);
+    private static native void nativeRecord(long dialogId, int messageId, String text, int date, int editDate);
     private static native void nativeMarkDeleted(long dialogId, int messageId);
     private static native boolean nativeIsDeleted(long dialogId, int messageId);
     private static native String nativeGetOriginal(long dialogId, int messageId);
+    private static native String nativeListArchive(String query, long dialogId);
+    private static native String nativeGetEdits(long dialogId, int messageId);
+    private static native void nativeDeleteDeleted(long dialogId, int messageId);
+    private static native void nativeDeleteEdit(long editId);
+    private static native void nativePruneOlderThan(long cutoffMs);
+    private static native String nativeExportArchive();
     private static native void nativeSetRegex(String pattern);
     private static native boolean nativeMatches(String text);
 
@@ -50,18 +56,84 @@ public final class ReGramStore {
         try {
             String path = ctx.getFilesDir().getAbsolutePath() + "/regram_core.db";
             nativeLoaded = nativeInit(path);
+            if (nativeLoaded) {
+                maybePrune();
+            }
         } catch (Throwable ignore) {
             nativeLoaded = false;
         }
         return nativeLoaded;
     }
 
+    private static void maybePrune() {
+        int days = ReGramConfig.getArchiveTtlDays();
+        if (days > 0) {
+            try {
+                nativePruneOlderThan(System.currentTimeMillis() - days * 86400000L);
+            } catch (Throwable ignore) {
+            }
+        }
+    }
+
+    public static void pruneByTtl() {
+        if (ensureInit()) {
+            maybePrune();
+        }
+    }
+
+    public static String listArchive(String query, long dialogId) {
+        if (!ensureInit()) return "[]";
+        try {
+            return nativeListArchive(query == null ? "" : query, dialogId);
+        } catch (Throwable ignore) {
+            return "[]";
+        }
+    }
+
+    public static String exportArchive() {
+        if (!ensureInit()) return "[]";
+        try {
+            return nativeExportArchive();
+        } catch (Throwable ignore) {
+            return "[]";
+        }
+    }
+
+    public static String getEdits(long dialogId, int messageId) {
+        if (!ensureInit()) return "[]";
+        try {
+            return nativeGetEdits(dialogId, messageId);
+        } catch (Throwable ignore) {
+            return "[]";
+        }
+    }
+
+    public static void deleteDeleted(long dialogId, int messageId) {
+        if (!ensureInit()) return;
+        try {
+            nativeDeleteDeleted(dialogId, messageId);
+        } catch (Throwable ignore) {
+        }
+    }
+
+    public static void deleteEdit(long editId) {
+        if (!ensureInit()) return;
+        try {
+            nativeDeleteEdit(editId);
+        } catch (Throwable ignore) {
+        }
+    }
+
     public static void recordMessage(long dialogId, int messageId, String text, int date) {
+        recordMessage(dialogId, messageId, text, date, 0);
+    }
+
+    public static void recordMessage(long dialogId, int messageId, String text, int date, int editDate) {
         if (!ensureInit() || text == null) {
             return;
         }
         try {
-            nativeRecord(dialogId, messageId, text, date);
+            nativeRecord(dialogId, messageId, text, date, editDate);
         } catch (Throwable ignore) {
         }
     }

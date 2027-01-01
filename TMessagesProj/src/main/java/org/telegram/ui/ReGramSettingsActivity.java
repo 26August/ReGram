@@ -23,6 +23,7 @@ import org.telegram.messenger.AndroidUtilities;
 import org.telegram.messenger.NotificationCenter;
 import org.telegram.messenger.R;
 import org.telegram.messenger.ReGramConfig;
+import org.telegram.messenger.ReGramStore;
 import org.telegram.messenger.UserConfig;
 import org.telegram.ui.ActionBar.ActionBar;
 import org.telegram.ui.ActionBar.BaseFragment;
@@ -71,7 +72,12 @@ public class ReGramSettingsActivity extends BaseFragment {
         scrollView.addView(content, LayoutHelper.createFrame(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT));
 
         LinearLayout privacy = createSection(context, content, "Privacy & Ghost Mode", R.drawable.settings_privacy);
-        addToggleRow(context, privacy, "ghost_mode", "Ghost Mode", "Block read receipts, typing and online status", R.drawable.settings_privacy, Theme.key_m3_primaryContainer, Theme.key_m3_onPrimaryContainer);
+        addToggleRow(context, privacy, "ghost_mode", "Ghost Mode", "Hide activity using the fine-grained rules below", R.drawable.settings_privacy, Theme.key_m3_primaryContainer, Theme.key_m3_onPrimaryContainer);
+        addToggleRow(context, privacy, "ghost_hide_read", "Hide Read Receipts", "Do not send read receipts while Ghost Mode is on", R.drawable.settings_policy, Theme.key_m3_secondaryContainer, Theme.key_m3_onSecondaryContainer);
+        addToggleRow(context, privacy, "ghost_hide_typing", "Hide Typing & Recording", "Do not send typing, recording or upload activity", R.drawable.settings_chat, Theme.key_m3_tertiaryContainer, Theme.key_m3_onTertiaryContainer);
+        addToggleRow(context, privacy, "ghost_hide_online", "Hide Online Status", "Keep your account offline while Ghost Mode is on", R.drawable.settings_privacy, Theme.key_m3_primaryContainer, Theme.key_m3_onPrimaryContainer);
+        addToggleRow(context, privacy, "ghost_hide_story_views", "Hide Story Views", "Do not report story views", R.drawable.settings_stars, Theme.key_m3_secondaryContainer, Theme.key_m3_onSecondaryContainer);
+        addToggleRow(context, privacy, "ghost_hide_post_views", "Hide Channel Post Views", "Do not increment channel post view counters", R.drawable.settings_channel, Theme.key_m3_tertiaryContainer, Theme.key_m3_onTertiaryContainer);
         addToggleRow(context, privacy, "send_offline", "Send Offline", "Go offline right after sending a message", R.drawable.settings_data, Theme.key_m3_secondaryContainer, Theme.key_m3_onSecondaryContainer);
         addToggleRow(context, privacy, "read_on_interact", "Read on Interact", "Mark as read only after replying or reacting", R.drawable.settings_chat, Theme.key_m3_tertiaryContainer, Theme.key_m3_onTertiaryContainer);
         addToggleRow(context, privacy, "save_restricted_content", "Save Restricted Content", "Allow saving, forwarding and screenshots", R.drawable.settings_features, Theme.key_m3_primaryContainer, Theme.key_m3_onPrimaryContainer);
@@ -102,7 +108,9 @@ public class ReGramSettingsActivity extends BaseFragment {
 
         LinearLayout store = createSection(context, content, "Local Store & Filters", R.drawable.settings_policy);
         addToggleRow(context, store, "anti_delete", "Anti-Delete Archive", "Active: Java hook + rust_core SQLite store", R.drawable.settings_folders, Theme.key_m3_tertiaryContainer, Theme.key_m3_onTertiaryContainer);
-        addToggleRow(context, store, "edit_history", "Edit History", "Active: Java hook + rust_core SQLite store", R.drawable.settings_folders, Theme.key_m3_secondaryContainer, Theme.key_m3_onSecondaryContainer);
+        addToggleRow(context, store, "edit_history", "Edit History", "Keep edit revisions in local SQLite", R.drawable.settings_folders, Theme.key_m3_secondaryContainer, Theme.key_m3_onSecondaryContainer);
+        addArchiveRow(context, store);
+        addArchiveTtlRow(context, store);
         addToggleRow(context, store, "regex_filter_enabled", "Regex Keyword Filter", "Active: rust_core regex with Java fallback", R.drawable.settings_features, Theme.key_m3_primaryContainer, Theme.key_m3_onPrimaryContainer);
         addRegexRow(context, store);
 
@@ -259,6 +267,87 @@ public class ReGramSettingsActivity extends BaseFragment {
         return "Action: Reaction";
     }
 
+    private void addArchiveRow(Context context, LinearLayout card) {
+        addActionRow(context, card, "ReGram Archive", "Search deleted messages and edit revisions, delete entries, export JSON", "Open", v -> presentFragment(new ReGramArchiveActivity()));
+    }
+
+    private void addArchiveTtlRow(Context context, LinearLayout card) {
+        if (card.getChildCount() > 0) {
+            addDivider(context, card);
+        }
+        int[] values = new int[]{0, 7, 30, 90};
+        LinearLayout row = new LinearLayout(context);
+        row.setOrientation(LinearLayout.HORIZONTAL);
+        row.setGravity(Gravity.CENTER_VERTICAL);
+        row.setPadding(dp(12), dp(12), dp(12), dp(12));
+        row.addView(createBadge(context, R.drawable.settings_data, Theme.key_m3_secondaryContainer, Theme.key_m3_onSecondaryContainer), LayoutHelper.createLinear(32, 32, Gravity.CENTER_VERTICAL));
+        LinearLayout texts = new LinearLayout(context);
+        texts.setOrientation(LinearLayout.VERTICAL);
+        TextView titleView = new TextView(context);
+        titleView.setText("Archive TTL");
+        titleView.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 15);
+        titleView.setTypeface(AndroidUtilities.bold());
+        ThemeBind.textColor(titleView, Theme.key_m3_onSurface, getResourceProvider());
+        texts.addView(titleView, LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT));
+        TextView valueView = new TextView(context);
+        valueView.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 12);
+        ThemeBind.textColor(valueView, Theme.key_m3_onSurfaceVariant, getResourceProvider());
+        valueView.setText(ttlLabel(ReGramConfig.getArchiveTtlDays()));
+        texts.addView(valueView, LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT));
+        row.addView(texts, LayoutHelper.createLinear(0, LayoutHelper.WRAP_CONTENT, 1f, Gravity.CENTER_VERTICAL, 12, 0, 8, 0));
+        row.setOnClickListener(v -> {
+            int current = ReGramConfig.getArchiveTtlDays();
+            int next = 0;
+            for (int i = 0; i < values.length; i++) {
+                if (values[i] == current) {
+                    next = values[(i + 1) % values.length];
+                    break;
+                }
+            }
+            ReGramConfig.setArchiveTtlDays(next);
+            ReGramStore.pruneByTtl();
+            valueView.setText(ttlLabel(next));
+        });
+        card.addView(row, LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT));
+    }
+
+    private void addActionRow(Context context, LinearLayout card, String title, String subtitle, String action, View.OnClickListener listener) {
+        if (card.getChildCount() > 0) {
+            addDivider(context, card);
+        }
+        LinearLayout row = new LinearLayout(context);
+        row.setOrientation(LinearLayout.HORIZONTAL);
+        row.setGravity(Gravity.CENTER_VERTICAL);
+        row.setPadding(dp(12), dp(12), dp(12), dp(12));
+        row.addView(createBadge(context, R.drawable.settings_folders, Theme.key_m3_tertiaryContainer, Theme.key_m3_onTertiaryContainer), LayoutHelper.createLinear(32, 32, Gravity.CENTER_VERTICAL));
+        LinearLayout texts = new LinearLayout(context);
+        texts.setOrientation(LinearLayout.VERTICAL);
+        TextView titleView = new TextView(context);
+        titleView.setText(title);
+        titleView.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 15);
+        titleView.setTypeface(AndroidUtilities.bold());
+        ThemeBind.textColor(titleView, Theme.key_m3_onSurface, getResourceProvider());
+        texts.addView(titleView, LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT));
+        TextView subtitleView = new TextView(context);
+        subtitleView.setText(subtitle);
+        subtitleView.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 12);
+        ThemeBind.textColor(subtitleView, Theme.key_m3_onSurfaceVariant, getResourceProvider());
+        texts.addView(subtitleView, LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT));
+        row.addView(texts, LayoutHelper.createLinear(0, LayoutHelper.WRAP_CONTENT, 1f, Gravity.CENTER_VERTICAL, 12, 0, 8, 0));
+        TextView actionView = new TextView(context);
+        actionView.setText(action);
+        actionView.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 13);
+        actionView.setTypeface(AndroidUtilities.bold());
+        ThemeBind.textColor(actionView, Theme.key_m3_primary, getResourceProvider());
+        row.addView(actionView, LayoutHelper.createLinear(LayoutHelper.WRAP_CONTENT, LayoutHelper.WRAP_CONTENT, Gravity.CENTER_VERTICAL));
+        row.setOnClickListener(listener);
+        card.addView(row, LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT));
+    }
+
+    private static String ttlLabel(int days) {
+        return days <= 0 ? "Keep forever" : "Remove after " + days + " days";
+    }
+
     private void addRegexRow(Context context, LinearLayout card) {
         if (card.getChildCount() > 0) {
             addDivider(context, card);
@@ -309,6 +398,11 @@ public class ReGramSettingsActivity extends BaseFragment {
     private static boolean getBool(String key) {
         switch (key) {
             case "ghost_mode": return ReGramConfig.isGhostMode();
+            case "ghost_hide_read": return ReGramConfig.isGhostHideRead();
+            case "ghost_hide_typing": return ReGramConfig.isGhostHideTyping();
+            case "ghost_hide_online": return ReGramConfig.isGhostHideOnline();
+            case "ghost_hide_story_views": return ReGramConfig.isGhostHideStoryViews();
+            case "ghost_hide_post_views": return ReGramConfig.isGhostHidePostViews();
             case "send_offline": return ReGramConfig.isSendOffline();
             case "read_on_interact": return ReGramConfig.isReadOnInteract();
             case "save_restricted_content": return ReGramConfig.isSaveRestrictedContent();
@@ -339,6 +433,11 @@ public class ReGramSettingsActivity extends BaseFragment {
     private void setBool(String key, boolean value) {
         switch (key) {
             case "ghost_mode": ReGramConfig.setGhostMode(value); break;
+            case "ghost_hide_read": ReGramConfig.setGhostHideRead(value); break;
+            case "ghost_hide_typing": ReGramConfig.setGhostHideTyping(value); break;
+            case "ghost_hide_online": ReGramConfig.setGhostHideOnline(value); break;
+            case "ghost_hide_story_views": ReGramConfig.setGhostHideStoryViews(value); break;
+            case "ghost_hide_post_views": ReGramConfig.setGhostHidePostViews(value); break;
             case "send_offline": ReGramConfig.setSendOffline(value); break;
             case "read_on_interact": ReGramConfig.setReadOnInteract(value); break;
             case "save_restricted_content": ReGramConfig.setSaveRestrictedContent(value); break;

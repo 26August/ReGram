@@ -187,6 +187,7 @@ import org.telegram.messenger.NotificationsController;
 import org.telegram.messenger.R;
 import org.telegram.messenger.ReGramConfig;
 import org.telegram.messenger.ReGramStore;
+import org.telegram.messenger.GhostHelper;
 import org.telegram.messenger.RichMessageLayout;
 import org.telegram.messenger.RichQuote;
 import org.telegram.messenger.SecretChatHelper;
@@ -1578,7 +1579,7 @@ public class ChatActivity extends BaseFragment implements
                 MessageObject m = messageObjects.get(i);
                 if (m != null && m.getId() > 0 && m.messageOwner != null && m.messageText != null) {
                     try {
-                        ReGramStore.recordMessage(dialog_id, m.getId(), m.messageText.toString(), m.messageOwner.date);
+                        ReGramStore.recordMessage(dialog_id, m.getId(), m.messageText.toString(), m.messageOwner.date, m.messageOwner.edit_date);
                     } catch (Throwable ignore) {
                     }
                 }
@@ -1759,6 +1760,8 @@ public class ChatActivity extends BaseFragment implements
 
     private final static int chat_menu_topic_create = 73;
     private final static int chat_menu_topics_panel = 75;
+    private final static int chat_menu_ghost = 76;
+    private final static int chat_menu_archive = 77;
 
     private final static int id_chat_compose_panel = 1000;
 
@@ -4172,6 +4175,12 @@ public class ChatActivity extends BaseFragment implements
                     getSendMessagesHelper().sendMessage(SendMessagesHelper.SendMessageParams.of("/settings", dialog_id, null, null, null, false, null, null, null, true, 0, 0, null, false));
                 } else if (id == search) {
                     openSearchWithText(isSupportedTags() ? "" : null);
+                } else if (id == chat_menu_ghost) {
+                    showGhostOverrideDialog();
+                } else if (id == chat_menu_archive) {
+                    Bundle archiveArgs = new Bundle();
+                    archiveArgs.putLong("dialog_id", dialog_id);
+                    presentFragment(new ReGramArchiveActivity(archiveArgs));
                 } else if (id == translate) {
                     getMessagesController().getTranslateController().setHideTranslateDialog(getDialogId(), false, true);
                     if (!getMessagesController().getTranslateController().toggleTranslatingDialog(getDialogId(), true)) {
@@ -4586,6 +4595,8 @@ public class ChatActivity extends BaseFragment implements
             }
             translateItem = headerItem.lazilyAddSubItem(translate, R.drawable.msg_translate, LocaleController.getString(R.string.TranslateMessage));
             updateTranslateItemVisibility();
+            headerItem.lazilyAddSubItem(chat_menu_ghost, R.drawable.msg_secret, "Ghost Mode Overrides");
+            headerItem.lazilyAddSubItem(chat_menu_archive, R.drawable.msg_archive, "Open ReGram Archive");
             if (currentChat != null && !currentChat.creator && !ChatObject.hasAdminRights(currentChat)) {
                 headerItem.lazilyAddSubItem(report, R.drawable.msg_report, LocaleController.getString(R.string.ReportChat));
             }
@@ -27261,7 +27272,7 @@ public class ChatActivity extends BaseFragment implements
                 MessageObject m = arr.get(i);
                 if (m != null && m.getId() > 0 && m.messageOwner != null && m.messageText != null) {
                     try {
-                        ReGramStore.recordMessage(dialog_id, m.getId(), m.messageText.toString(), m.messageOwner.date);
+                        ReGramStore.recordMessage(dialog_id, m.getId(), m.messageText.toString(), m.messageOwner.date, m.messageOwner.edit_date);
                     } catch (Throwable ignore) {
                     }
                 }
@@ -35041,6 +35052,33 @@ public class ChatActivity extends BaseFragment implements
                     LocaleController.getString(R.string.ChatMultipleReactionsPromo)
             ).setDuration(Bulletin.DURATION_PROLONG).show();
         }
+    }
+
+    private void showGhostOverrideDialog() {
+        if (getParentActivity() == null) {
+            return;
+        }
+        final long targetDialog = dialog_id;
+        final String[] items = new String[]{
+                "Read receipts: " + GhostHelper.labelForState(GhostHelper.getOverride(targetDialog, GhostHelper.KIND_READ)),
+                "Typing status: " + GhostHelper.labelForState(GhostHelper.getOverride(targetDialog, GhostHelper.KIND_TYPING)),
+                "Story views: " + GhostHelper.labelForState(GhostHelper.getOverride(targetDialog, GhostHelper.KIND_STORY_VIEWS)),
+                "Channel post views: " + GhostHelper.labelForState(GhostHelper.getOverride(targetDialog, GhostHelper.KIND_POST_VIEWS)),
+                "Reset all overrides"
+        };
+        AlertDialog.Builder builder = new AlertDialog.Builder(getParentActivity(), getResourceProvider());
+        builder.setTitle("Ghost Mode Overrides");
+        builder.setItems(items, (dialog, which) -> {
+            if (which == 4) {
+                for (int kind = 0; kind < 4; kind++) {
+                    GhostHelper.setOverride(targetDialog, kind, GhostHelper.OVERRIDE_DEFAULT);
+                }
+            } else {
+                GhostHelper.cycleOverride(targetDialog, which);
+            }
+            getNotificationCenter().postNotificationName(NotificationCenter.updateInterfaces, MessagesController.UPDATE_MASK_ALL);
+        });
+        showDialog(builder.create());
     }
 
     private boolean regramCanMarkRead() {

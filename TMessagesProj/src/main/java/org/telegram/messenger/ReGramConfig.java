@@ -31,8 +31,12 @@ public final class ReGramConfig {
     }
 
     private static boolean getBool(String key) {
+        return getBool(key, false);
+    }
+
+    private static boolean getBool(String key, boolean def) {
         SharedPreferences p = prefs();
-        return p != null && p.getBoolean(key, false);
+        return p != null && p.getBoolean(key, def);
     }
 
     private static void setBool(String key, boolean value) {
@@ -44,6 +48,96 @@ public final class ReGramConfig {
 
     public static boolean isGhostMode() { return getBool("ghost_mode"); }
     public static void setGhostMode(boolean v) { setBool("ghost_mode", v); }
+
+    public static boolean isGhostHideRead() { return getBool("ghost_hide_read", true); }
+    public static void setGhostHideRead(boolean v) { setBool("ghost_hide_read", v); }
+
+    public static boolean isGhostHideTyping() { return getBool("ghost_hide_typing", true); }
+    public static void setGhostHideTyping(boolean v) { setBool("ghost_hide_typing", v); }
+
+    public static boolean isGhostHideOnline() { return getBool("ghost_hide_online", true); }
+    public static void setGhostHideOnline(boolean v) { setBool("ghost_hide_online", v); }
+
+    public static boolean isGhostHideStoryViews() { return getBool("ghost_hide_story_views", true); }
+    public static void setGhostHideStoryViews(boolean v) { setBool("ghost_hide_story_views", v); }
+
+    public static boolean isGhostHidePostViews() { return getBool("ghost_hide_post_views", true); }
+    public static void setGhostHidePostViews(boolean v) { setBool("ghost_hide_post_views", v); }
+
+    public static boolean hasGhostChatOverrides() {
+        return !getString("ghost_chat_overrides", "").isEmpty();
+    }
+
+    public static int getGhostOverride(long dialogId, int kind) {
+        if (dialogId == 0) return 0;
+        String all = getString("ghost_chat_overrides", "");
+        String prefix = dialogId + ":";
+        for (String token : all.split(";")) {
+            if (token.startsWith(prefix)) {
+                String[] parts = token.split(":");
+                if (parts.length >= 2 + kind) {
+                    try {
+                        return Integer.parseInt(parts[1 + kind]);
+                    } catch (Throwable ignore) {
+                    }
+                }
+            }
+        }
+        return 0;
+    }
+
+    public static void setGhostOverride(long dialogId, int kind, int state) {
+        if (dialogId == 0) return;
+        String old = getString("ghost_chat_overrides", "");
+        String prefix = dialogId + ":";
+        int[] states = new int[]{0, 0, 0, 0, 0};
+        StringBuilder out = new StringBuilder();
+        for (String token : old.split(";")) {
+            if (token.isEmpty()) continue;
+            if (token.startsWith(prefix)) {
+                String[] parts = token.split(":");
+                for (int i = 0; i < 5 && i + 1 < parts.length; i++) {
+                    try { states[i] = Integer.parseInt(parts[i + 1]); } catch (Throwable ignore) {}
+                }
+            } else {
+                if (out.length() > 0) out.append(';');
+                out.append(token);
+            }
+        }
+        if (kind >= 0 && kind < states.length) states[kind] = state;
+        boolean any = false;
+        for (int s : states) if (s != 0) any = true;
+        if (any) {
+            if (out.length() > 0) out.append(';');
+            out.append(dialogId);
+            for (int s : states) out.append(':').append(s);
+        }
+        setString("ghost_chat_overrides", out.toString());
+    }
+
+    private static String getString(String key, String def) {
+        SharedPreferences p = prefs();
+        return p != null ? p.getString(key, def) : def;
+    }
+
+    private static void setString(String key, String value) {
+        SharedPreferences p = prefs();
+        if (p != null) {
+            p.edit().putString(key, value).apply();
+        }
+    }
+
+    public static int getArchiveTtlDays() {
+        SharedPreferences p = prefs();
+        return p != null ? p.getInt("archive_ttl_days", 0) : 0;
+    }
+
+    public static void setArchiveTtlDays(int days) {
+        SharedPreferences p = prefs();
+        if (p != null) {
+            p.edit().putInt("archive_ttl_days", days).apply();
+        }
+    }
 
     public static boolean isSendOffline() { return getBool("send_offline"); }
     public static void setSendOffline(boolean v) { setBool("send_offline", v); }

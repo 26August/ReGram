@@ -8682,7 +8682,7 @@ public class MessagesController extends BaseController implements NotificationCe
     }
 
     public void regramForceOffline() {
-        if (ReGramConfig.isGhostMode() || !getUserConfig().isClientActivated()) {
+        if (GhostHelper.shouldSuppress(0, GhostHelper.KIND_ONLINE) || !getUserConfig().isClientActivated()) {
             return;
         }
         regramOfflineUntil = SystemClock.elapsedRealtime() + 4000;
@@ -8713,7 +8713,7 @@ public class MessagesController extends BaseController implements NotificationCe
             return;
         }
 
-        if (getUserConfig().isClientActivated() && !ReGramConfig.isGhostMode()) {
+        if (getUserConfig().isClientActivated() && !GhostHelper.shouldSuppress(0, GhostHelper.KIND_ONLINE)) {
             if (!ignoreSetOnline && SystemClock.elapsedRealtime() >= regramOfflineUntil && getConnectionsManager().getPauseTime() == 0 && ApplicationLoader.isScreenOn && !ApplicationLoader.mainInterfacePausedStageQueue) {
                 if (ApplicationLoader.mainInterfacePausedStageQueueTime != 0 && Math.abs(ApplicationLoader.mainInterfacePausedStageQueueTime - System.currentTimeMillis()) > 1000) {
                     if (statusSettingState != 1 && (lastStatusUpdateTime == 0 || Math.abs(System.currentTimeMillis() - lastStatusUpdateTime) >= 55000 || offlineSent)) {
@@ -8789,7 +8789,7 @@ public class MessagesController extends BaseController implements NotificationCe
                     TLMethod_messages_getMessagesViews req = new TLMethod_messages_getMessagesViews();
                     req.peer = getInputPeer(key);
                     req.id = channelViewsToSend.valueAt(a);
-                    req.increment = a == 0;
+                    req.increment = a == 0 && !GhostHelper.shouldSuppress(key, GhostHelper.KIND_POST_VIEWS);
                     getConnectionsManager().sendRequest(req, (response, error) -> {
                         if (response != null) {
                             TLGen_messages_MessageViews res = (TLGen_messages_MessageViews) response;
@@ -9588,7 +9588,7 @@ public class MessagesController extends BaseController implements NotificationCe
     }
 
     public boolean sendTyping(long dialogId, long threadMsgId, int action, String emojicon, int classGuid) {
-        if (ReGramConfig.isGhostMode()) {
+        if (GhostHelper.shouldSuppress(dialogId, GhostHelper.KIND_TYPING)) {
             return false;
         }
         if (action < 0 || action >= sendingTypings.length || dialogId == 0) {
@@ -12859,7 +12859,9 @@ public class MessagesController extends BaseController implements NotificationCe
         }
         ArrayList<Long> randomIds = new ArrayList<>();
         randomIds.add(randomId);
-        getSecretChatHelper().sendMessagesReadMessage(chat, randomIds, null);
+        if (!GhostHelper.shouldSuppress(dialogId, GhostHelper.KIND_READ)) {
+            getSecretChatHelper().sendMessagesReadMessage(chat, randomIds, null);
+        }
         if (ttl > 0) {
             int time = getConnectionsManager().getCurrentTime();
             getMessagesStorage().createTaskForSecretChat(chat.id, time, time, 0, randomIds);
@@ -12867,7 +12869,7 @@ public class MessagesController extends BaseController implements NotificationCe
     }
 
     private void completeReadTask(ReadTask task) {
-        if (ReGramConfig.isGhostMode()) {
+        if (GhostHelper.shouldSuppress(task.dialogId, GhostHelper.KIND_READ)) {
             return;
         }
         if (task.replyId != 0 && task.monoForumPeerId == 0) {
@@ -12976,6 +12978,9 @@ public class MessagesController extends BaseController implements NotificationCe
             return;
         }
         getMessagesStorage().resetMentionsCount(dialogId, topicId, 0);
+        if (GhostHelper.shouldSuppress(dialogId, GhostHelper.KIND_READ)) {
+            return;
+        }
         TLMethod_messages_readMentions req = new TLMethod_messages_readMentions();
         req.peer = getInputPeer(dialogId);
         if (topicId != 0) {

@@ -14,7 +14,8 @@ ReGram is not affiliated with Telegram. Use your own API credentials, signing ke
 - Phone number in the Profile hero card is masked by default; tap the number or the eye icon to reveal or hide it. The `@username` stays visible.
 
 ### Privacy and Ghost Mode
-- **Ghost Mode** — block read receipts, typing indicators, and online status.
+- **Ghost Mode** — block read receipts, typing indicators, and online status. Fine-grained switches hide read receipts, typing/recording/upload, online status, story views, and channel post views independently.
+- **Per-Chat Ghost Overrides** — chat menu → Ghost Mode Overrides sets read, typing, story, and post view rules to Default, Always, or Never per chat.
 - **Send Offline** — go offline immediately after sending a message.
 - **Read on Interact** — mark messages as read only after replying or reacting.
 - **Save Restricted Content** — allow saving, forwarding, and screenshots where content protection is normally applied.
@@ -43,8 +44,9 @@ ReGram is not affiliated with Telegram. Use your own API credentials, signing ke
 - **Hide Recent Launcher Shortcuts** — do not push recent or frequent chats to the Android launcher.
 
 ### Local Store
-- **Anti-Delete Archive** — retain deleted messages in a local SQLite store.
-- **Edit History** — keep message edit history locally.
+- **Anti-Delete Archive** — retain deleted messages in a local SQLite store under a trash mark.
+- **Edit History** — keep every edit revision locally with word-level green/red diff highlights.
+- **Archive Browser** — open ReGram Archive from settings or a chat menu to search, delete entries with confirmation, set TTL (7/30/90 days), and export JSON.
 - Native support comes from the `rust_core` module (`regram_core`) using SQLite and regex, with Java fallbacks where applicable.
 - ReGram settings are stored in SharedPreferences under `regram_config`.
 

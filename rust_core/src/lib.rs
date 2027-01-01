@@ -89,6 +89,8 @@ pub extern "system" fn Java_org_telegram_messenger_ReGramStore_nativeInit(
     if conn.execute_batch(schema).is_err() {
         return JNI_FALSE;
     }
+    let _ = conn.execute_batch("ALTER TABLE messages ADD COLUMN deleted_at INTEGER NOT NULL DEFAULT 0");
+    let _ = conn.execute_batch("ALTER TABLE edit_history ADD COLUMN edit_date INTEGER NOT NULL DEFAULT 0");
     let mut guard = match db().lock() {
         Ok(g) => g,
         Err(e) => e.into_inner(),
@@ -105,6 +107,7 @@ pub extern "system" fn Java_org_telegram_messenger_ReGramStore_nativeRecord(
     message_id: jint,
     text: JString,
     date: jint,
+    edit_date: jint,
 ) {
     let text = match jstring_to_string(&mut env, &text) {
         Some(t) => t,
@@ -113,6 +116,7 @@ pub extern "system" fn Java_org_telegram_messenger_ReGramStore_nativeRecord(
     if dialog_id == 0 || message_id <= 0 {
         return;
     }
+    let stamp = if edit_date != 0 { edit_date } else { date };
     with_db((), |conn| {
         let existing: Option<String> = conn
             .query_row(
@@ -126,27 +130,27 @@ pub extern "system" fn Java_org_telegram_messenger_ReGramStore_nativeRecord(
             None => {
                 let _ = conn.execute(
                     "INSERT OR REPLACE INTO messages \
-                     (dialog_id, message_id, original_text, current_text, deleted, created_at) \
-                     VALUES (?1, ?2, ?3, ?3, 0, ?4)",
+                     (dialog_id, message_id, original_text, current_text, deleted, deleted_at, created_at) \
+                     VALUES (?1, ?2, ?3, ?3, 0, 0, ?4)",
                     params![dialog_id, message_id, text, date],
                 );
                 let _ = conn.execute(
                     "INSERT INTO edit_history (dialog_id, message_id, text, edit_date) \
                      VALUES (?1, ?2, ?3, ?4)",
-                    params![dialog_id, message_id, text, date],
+                    params![dialog_id, message_id, text, stamp],
                 );
             }
             Some(current) => {
                 if current != text {
                     let _ = conn.execute(
-                        "UPDATE messages SET current_text = ?3, deleted = 0 \
+                        "UPDATE messages SET current_text = ?3, deleted = 0, deleted_at = 0 \
                          WHERE dialog_id = ?1 AND message_id = ?2",
                         params![dialog_id, message_id, text],
                     );
                     let _ = conn.execute(
                         "INSERT INTO edit_history (dialog_id, message_id, text, edit_date) \
                          VALUES (?1, ?2, ?3, ?4)",
-                        params![dialog_id, message_id, text, date],
+                        params![dialog_id, message_id, text, stamp],
                     );
                 }
             }
@@ -166,7 +170,9 @@ pub extern "system" fn Java_org_telegram_messenger_ReGramStore_nativeMarkDeleted
     }
     with_db((), |conn| {
         let _ = conn.execute(
-            "UPDATE messages SET deleted = 1 WHERE dialog_id = ?1 AND message_id = ?2",
+            "UPDATE messages SET deleted = 1, \
+             deleted_at = CASE WHEN deleted_at = 0 THEN CAST(strftime('%s','now') AS INTEGER) * 1000 ELSE deleted_at END \
+             WHERE dialog_id = ?1 AND message_id = ?2",
             params![dialog_id, message_id],
         );
     });
@@ -217,6 +223,184 @@ pub extern "system" fn Java_org_telegram_messenger_ReGramStore_nativeGetOriginal
         Some(t) => new_jstring(&mut env, &t),
         None => std::ptr::null_mut(),
     }
+}
+
+fn json_escape(value: &str) -> String {
+    let mut out = String::with_capacity(value.len() + 8);
+    for c in value.chars() {
+        match c {
+            '"' => out.push_str("\\\""),
+            '\\' => out.push_str("\\\\"),
+            '\n' => out.push_str("\\n"),
+            '\r' => out.push_str("\\r"),
+            '\t' => out.push_str("\\t"),
+            c if (c as u32) < 32 => out.push_str(&format!("\\u{:04x}", c as u32)),
+            c => out.push(c),
+        }
+    }
+    out
+}
+
+fn build_archive_json(conn: &Connection, query: &str, dialog_id: i64) -> String {
+    let like = format!("%{}%", query);
+    let mut items: Vec<String> = Vec::new();
+    if let Ok(mut stmt) = conn.prepare(
+        "SELECT dialog_id, message_id, COALESCE(current_text, original_text, ''), created_at, deleted_at \
+         FROM messages WHERE deleted = 1 AND (?1 = 0 OR dialog_id = ?1) AND (?2 = '' OR current_text LIKE ?3) \
+         ORDER BY deleted_at DESC, message_id DESC",
+    ) {
+        if let Ok(rows) = stmt.query_map(params![dialog_id, query, like], |row| {
+            Ok((
+                row.get::<_, i64>(0)?,
+                row.get::<_, i64>(1)?,
+                row.get::<_, String>(2)?,
+                row.get::<_, i64>(3)?,
+                row.get::<_, i64>(4)?,
+            ))
+        }) {
+            for row in rows.flatten() {
+                items.push(format!(
+                    "{{\"type\":\"deleted\",\"dialog_id\":{},\"message_id\":{},\"edit_id\":0,\"text\":\"{}\",\"date\":{},\"deleted_at\":{}}}",
+                    row.0,
+                    row.1,
+                    json_escape(&row.2),
+                    row.3,
+                    row.4
+                ));
+            }
+        }
+    }
+    if let Ok(mut stmt) = conn.prepare(
+        "SELECT eh.id, eh.dialog_id, eh.message_id, COALESCE(eh.text, ''), eh.edit_date \
+         FROM edit_history eh WHERE (?1 = 0 OR eh.dialog_id = ?1) AND (?2 = '' OR eh.text LIKE ?3) \
+         AND (SELECT COUNT(*) FROM edit_history e2 WHERE e2.dialog_id = eh.dialog_id AND e2.message_id = eh.message_id) > 1 \
+         ORDER BY eh.edit_date DESC, eh.id DESC",
+    ) {
+        if let Ok(rows) = stmt.query_map(params![dialog_id, query, like], |row| {
+            Ok((
+                row.get::<_, i64>(0)?,
+                row.get::<_, i64>(1)?,
+                row.get::<_, i64>(2)?,
+                row.get::<_, String>(3)?,
+                row.get::<_, i64>(4)?,
+            ))
+        }) {
+            for row in rows.flatten() {
+                items.push(format!(
+                    "{{\"type\":\"edit\",\"dialog_id\":{},\"message_id\":{},\"edit_id\":{},\"text\":\"{}\",\"date\":{},\"deleted_at\":0}}",
+                    row.1,
+                    row.2,
+                    row.0,
+                    json_escape(&row.3),
+                    row.4
+                ));
+            }
+        }
+    }
+    format!("[{}]", items.join(","))
+}
+
+#[no_mangle]
+pub extern "system" fn Java_org_telegram_messenger_ReGramStore_nativeListArchive(
+    mut env: JNIEnv,
+    _class: JClass,
+    query: JString,
+    dialog_id: jlong,
+) -> jstring {
+    let query = jstring_to_string(&mut env, &query).unwrap_or_default();
+    let json = with_db("[]".to_string(), |conn| build_archive_json(conn, &query, dialog_id));
+    new_jstring(&mut env, &json)
+}
+
+#[no_mangle]
+pub extern "system" fn Java_org_telegram_messenger_ReGramStore_nativeGetEdits(
+    mut env: JNIEnv,
+    _class: JClass,
+    dialog_id: jlong,
+    message_id: jint,
+) -> jstring {
+    let json = with_db("[]".to_string(), |conn| {
+        let mut items: Vec<String> = Vec::new();
+        if let Ok(mut stmt) = conn.prepare(
+            "SELECT id, COALESCE(text, ''), edit_date FROM edit_history \
+             WHERE dialog_id = ?1 AND message_id = ?2 ORDER BY edit_date ASC, id ASC",
+        ) {
+            if let Ok(rows) = stmt.query_map(params![dialog_id, message_id], |row| {
+                Ok((
+                    row.get::<_, i64>(0)?,
+                    row.get::<_, String>(1)?,
+                    row.get::<_, i64>(2)?,
+                ))
+            }) {
+                for row in rows.flatten() {
+                    items.push(format!(
+                        "{{\"id\":{},\"text\":\"{}\",\"date\":{}}}",
+                        row.0,
+                        json_escape(&row.1),
+                        row.2
+                    ));
+                }
+            }
+        }
+        format!("[{}]", items.join(","))
+    });
+    new_jstring(&mut env, &json)
+}
+
+#[no_mangle]
+pub extern "system" fn Java_org_telegram_messenger_ReGramStore_nativeDeleteDeleted(
+    _env: JNIEnv,
+    _class: JClass,
+    dialog_id: jlong,
+    message_id: jint,
+) {
+    with_db((), |conn| {
+        let _ = conn.execute(
+            "DELETE FROM messages WHERE dialog_id = ?1 AND message_id = ?2 AND deleted = 1",
+            params![dialog_id, message_id],
+        );
+    });
+}
+
+#[no_mangle]
+pub extern "system" fn Java_org_telegram_messenger_ReGramStore_nativeDeleteEdit(
+    _env: JNIEnv,
+    _class: JClass,
+    edit_id: jlong,
+) {
+    with_db((), |conn| {
+        let _ = conn.execute("DELETE FROM edit_history WHERE id = ?1", params![edit_id]);
+    });
+}
+
+#[no_mangle]
+pub extern "system" fn Java_org_telegram_messenger_ReGramStore_nativePruneOlderThan(
+    _env: JNIEnv,
+    _class: JClass,
+    cutoff_ms: jlong,
+) {
+    if cutoff_ms <= 0 {
+        return;
+    }
+    with_db((), |conn| {
+        let _ = conn.execute(
+            "DELETE FROM messages WHERE deleted = 1 AND deleted_at > 0 AND deleted_at < ?1",
+            params![cutoff_ms],
+        );
+        let _ = conn.execute(
+            "DELETE FROM edit_history WHERE edit_date > 0 AND edit_date * 1000 < ?1",
+            params![cutoff_ms],
+        );
+    });
+}
+
+#[no_mangle]
+pub extern "system" fn Java_org_telegram_messenger_ReGramStore_nativeExportArchive(
+    mut env: JNIEnv,
+    _class: JClass,
+) -> jstring {
+    let json = with_db("[]".to_string(), |conn| build_archive_json(conn, "", 0));
+    new_jstring(&mut env, &json)
 }
 
 #[no_mangle]

@@ -36,6 +36,7 @@ import org.telegram.messenger.MessagesStorage;
 import org.telegram.messenger.NotificationCenter;
 import org.telegram.messenger.NotificationsController;
 import org.telegram.messenger.R;
+import org.telegram.messenger.GhostHelper;
 import org.telegram.messenger.ReGramConfig;
 import org.telegram.messenger.SendMessagesHelper;
 import org.telegram.messenger.Timer;
@@ -1347,7 +1348,9 @@ public class StoriesController {
             TLMethod_stories_readStories req = new TLMethod_stories_readStories();
             req.peer = MessagesController.getInstance(currentAccount).getInputPeer(dialogId);
             req.max_id = storyItem.id;
-            ConnectionsManager.getInstance(currentAccount).sendRequest(req, null);
+            if (!GhostHelper.shouldSuppress(dialogId, GhostHelper.KIND_STORY_VIEWS)) {
+                ConnectionsManager.getInstance(currentAccount).sendRequest(req, null);
+            }
             NotificationCenter.getInstance(currentAccount).postNotificationName(NotificationCenter.storiesReadUpdated);
             return true;
         }
@@ -3767,10 +3770,12 @@ public class StoriesController {
             if (seenStories.contains(storyId)) return false;
             seenStories.add(storyId);
             saveCache();
-            TLMethod_stories_incrementStoryViews req = new TLMethod_stories_incrementStoryViews();
-            req.peer = MessagesController.getInstance(currentAccount).getInputPeer(dialogId);
-            req.id.add(storyId);
-            ConnectionsManager.getInstance(currentAccount).sendRequest(req, (response, error) -> {});
+            if (!GhostHelper.shouldSuppress(dialogId, GhostHelper.KIND_STORY_VIEWS)) {
+                TLMethod_stories_incrementStoryViews req = new TLMethod_stories_incrementStoryViews();
+                req.peer = MessagesController.getInstance(currentAccount).getInputPeer(dialogId);
+                req.id.add(storyId);
+                ConnectionsManager.getInstance(currentAccount).sendRequest(req, (response, error) -> {});
+            }
             NotificationCenter.getInstance(currentAccount).postNotificationName(NotificationCenter.storiesReadUpdated);
             return true;
         }
