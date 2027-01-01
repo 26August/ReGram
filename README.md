@@ -1,46 +1,182 @@
-## Telegram messenger for Android
+# ReGram
 
-[Telegram](https://telegram.org) is a messaging app with a focus on speed and security. It’s superfast, simple and free.
-This repo contains the official source code for [Telegram App for Android](https://play.google.com/store/apps/details?id=org.telegram.messenger).
+ReGram is an independent, unofficial Android messaging client built on the open-source Telegram Android codebase. It keeps the core messaging and voice features while adding a Material 3 Expressive interface, privacy controls, local message archiving, and a small native Rust core for storage and filtering.
 
-## Creating your Telegram Application
+ReGram is not affiliated with Telegram. Use your own API credentials, signing key, and Firebase configuration when building.
 
-We welcome all developers to use our API and source code to create applications on our platform.
-There are several things we require from **all developers** for the moment.
+## Features
 
-1. [**Obtain your own api_id**](https://core.telegram.org/api/obtaining_api_id) for your application.
-2. Please **do not** use the name Telegram for your app — or make sure your users understand that it is unofficial.
-3. Kindly **do not** use our standard logo (white paper plane in a blue circle) as your app's logo.
-3. Please study our [**security guidelines**](https://core.telegram.org/mtproto/security_guidelines) and take good care of your users' data and privacy.
-4. Please remember to publish **your** code too in order to comply with the licences.
+### Material 3 Expressive UI
+- Custom light and dark palette based on a `#2563EB` seed color.
+- Redesigned onboarding screen with full edge-to-edge layout and dark `#111318` background.
+- Floating bottom tabs, tonal cards, rounded controls, and updated launcher icons.
+- Profile hero card in Settings with quick Edit and QR actions.
+- Phone number in the Profile hero card is masked by default; tap the number or the eye icon to reveal or hide it. The `@username` stays visible.
 
-### API, Protocol documentation
+### Privacy and Ghost Mode
+- **Ghost Mode** — block read receipts, typing indicators, and online status.
+- **Send Offline** — go offline immediately after sending a message.
+- **Read on Interact** — mark messages as read only after replying or reacting.
+- **Save Restricted Content** — allow saving, forwarding, and screenshots where content protection is normally applied.
 
-Telegram API manuals: https://core.telegram.org/api
+### Chat and Media
+- **Hide Sponsored Messages** — hide promoted messages in channels and bots.
+- **Show User / Chat ID & DC** — append account or chat identifiers and datacenter info to profile status.
+- **Forward Without Quote** — extra menu action to forward a message without the original author header.
+- **Double-Tap Action** — choose reaction, reply, copy, or forward for double-tap gestures.
+- **Regex Keyword Filter** — filter chat lists with a custom regular expression.
 
-MTproto protocol manuals: https://core.telegram.org/mtproto
+### Performance and UI Customization
+- **Download Speed Boost** — use larger parallel download chunks.
+- **Hide Stories** — hide the stories row in the chat list and profiles.
+- **Hide Gift / Emoji Status** — hide gifts and emoji status on profiles.
 
-### Compilation Guide
+### Local Store
+- **Anti-Delete Archive** — retain deleted messages in a local SQLite store.
+- **Edit History** — keep message edit history locally.
+- Native support comes from the `rust_core` module (`regram_core`) using SQLite and regex, with Java fallbacks where applicable.
+- ReGram settings are stored in SharedPreferences under `regram_config`.
 
-**Note**: In order to support [reproducible builds](https://core.telegram.org/reproducible-builds), this repo contains dummy release.keystore,  google-services.json and filled variables inside BuildVars.java. Before publishing your own APKs please make sure to replace all these files with your own.
+## Project Structure
 
-You will require Android Studio 2025.1.4, Android NDK 27.2.12479018 and Android SDK 36.
+- `TMessagesProj` — main Android library, UI, client logic, and JNI code.
+- `TMessagesProj_App` — application module for ReGram (`applicationId: com.regram.messenger`).
+- `rust_core` — Rust crate with JNI bridge, SQLite archive store, and regex filter.
+- `TMessagesProj_Modules` — bundled third-party Android modules.
+- `.github/workflows/build.yml` — GitHub Actions workflow for debug and release builds.
 
-1. Clone the Telegram source code with its submodules:
+## Requirements
+
+### Android and Java
+- JDK 21 (source/target compatibility is Java 17)
+- Android SDK Platform 36
+- Android Build-Tools 36.0.0
+- Android NDK 27.2.12479018
+- CMake 3.22.1
+- Android Studio 2025.1.4 or newer (optional for local Gradle builds)
+
+### Rust
+- Rust toolchain with `rustup`
+- `cargo-ndk`
+- Android Rust targets:
+  - `aarch64-linux-android`
+  - `armv7-linux-androideabi`
+  - `x86_64-linux-android`
+  - `i686-linux-android`
+
+## Local Build
+
+1. Clone the repository with submodules:
+
    ```bash
-   git clone --recursive --shallow-submodules https://github.com/DrKLO/Telegram.git Telegram
+   git clone --recursive https://github.com/26August/ReGram.git
+   cd ReGram
    ```
-   In case you forgot the `--recursive` flag, change to the `Telegram` directory and run:
+
+   If submodules were not initialized:
+
    ```bash
-   git submodule init && git submodule update --init --recursive --depth=1
+   git submodule update --init --recursive --depth=1
    ```
-2. Copy your release.keystore into TMessagesProj/config
-3. Fill out RELEASE_KEY_PASSWORD, RELEASE_KEY_ALIAS, RELEASE_STORE_PASSWORD in gradle.properties to access your  release.keystore
-4.  Go to https://console.firebase.google.com/, create two android apps with application IDs org.telegram.messenger and org.telegram.messenger.beta, turn on firebase messaging and download google-services.json, which should be copied to the same folder as TMessagesProj.
-5. Open the project in the Studio (note that it should be opened, NOT imported).
-6. Fill out values in TMessagesProj/src/main/java/org/telegram/messenger/BuildVars.java – there’s a link for each of the variables showing where and which data to obtain.
-7. You are ready to compile Telegram.
 
-### Localization
+2. Install Rust targets and `cargo-ndk`:
 
-We moved all translations to https://translations.telegram.org/en/android/. Please use it.
+   ```bash
+   rustup target add aarch64-linux-android armv7-linux-androideabi x86_64-linux-android i686-linux-android
+   cargo install cargo-ndk --locked
+   ```
+
+3. Build the Rust core:
+
+   ```bash
+   cd rust_core
+   cargo ndk -t arm64-v8a -t armeabi-v7a -t x86_64 -t x86 -o ../TMessagesProj/src/main/jniLibs build --release
+   cd ..
+   ```
+
+4. Create `local.properties` in the project root:
+
+   ```properties
+   sdk.dir=/path/to/Android/Sdk
+   APP_ID=your_api_id
+   APP_HASH=your_api_hash
+   RELEASE_STORE_FILE=TMessagesProj/config/regram.keystore
+   RELEASE_STORE_PASSWORD=your_store_password
+   RELEASE_KEY_ALIAS=your_key_alias
+   RELEASE_KEY_PASSWORD=your_key_password
+   ```
+
+   Use forward slashes or escaped backslashes for `sdk.dir` on Windows.
+
+5. Place your signing keystore at `TMessagesProj/config/regram.keystore` and add your Firebase configuration file at `TMessagesProj_App/google-services.json`.
+
+6. Make `gradlew` executable on Linux/macOS:
+
+   ```bash
+   chmod +x gradlew
+   ```
+
+7. Build a debug or release APK:
+
+   ```bash
+   # Debug APK
+   ./gradlew :TMessagesProj_App:assembleDebug
+
+   # Release APK
+   ./gradlew :TMessagesProj_App:assembleRelease
+   ```
+
+   On Windows use `gradlew.bat` instead of `./gradlew`.
+
+Generated APKs are written under `TMessagesProj_App/build/outputs/apk/`.
+
+### Versioning
+
+Default version values are stored in `gradle.properties`:
+
+```properties
+APP_VERSION_CODE=7494
+APP_VERSION_NAME=13.5.0
+```
+
+Update these values locally before building a custom version.
+
+## GitHub Actions CI Build
+
+The workflow is defined in `.github/workflows/build.yml`.
+
+### Required Repository Secrets
+
+Add these secrets in GitHub repository settings:
+
+- `APP_ID`
+- `APP_HASH`
+- `GOOGLE_SERVICES_JSON`
+- `KEYSTORE_BASE64`
+- `RELEASE_STORE_PASSWORD`
+- `RELEASE_KEY_ALIAS`
+- `RELEASE_KEY_PASSWORD`
+
+`KEYSTORE_BASE64` must contain the base64-encoded `regram.keystore`.
+
+### Manual Build (Debug or Release)
+
+1. Open **Actions → Build ReGram → Run workflow**.
+2. Select `build_type`:
+   - `debug` — builds `assembleDebug` and uploads the artifact `regram-debug-apk`.
+   - `release` — builds `assembleRelease` and publishes the APK files directly as GitHub Release assets for tag `v<version_name>` (no ZIP repack).
+3. Optionally provide:
+   - `version_name` — overrides `APP_VERSION_NAME` for that run.
+   - `version_code` — overrides `APP_VERSION_CODE` for that run; must be an integer.
+
+Pushing to `master` or `main` automatically runs a debug build.
+
+## Acknowledgements
+
+Thanks to the developers and maintainers whose work and information helped make ReGram possible:
+
+- The Telegram Android team and contributors for the open-source Android client, API, and protocol documentation that form the base of this project.
+- The Pingogram Android developers for visual and UI design inspiration used as a reference for the Material 3 Expressive layout.
+- The maintainers of the Rust crates and native dependencies used here, including `jni`, `regex`, `rusqlite`, `uniffi`, and the bundled native modules.
+
+ReGram is an independent project and is not endorsed by or affiliated with Telegram or any other project mentioned above.
