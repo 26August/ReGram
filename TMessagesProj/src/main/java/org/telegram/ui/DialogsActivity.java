@@ -13647,6 +13647,12 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
             return;
         }
 
+        io.addChecked(ReGramConfig.isGhostMode(), R.drawable.msg_secret, "Ghost Mode", () -> {
+            boolean next = !ReGramConfig.isGhostMode();
+            ReGramConfig.setGhostMode(next);
+            Toast.makeText(getParentActivity(), next ? "Ghost Mode on" : "Ghost Mode off", Toast.LENGTH_SHORT).show();
+        });
+        io.add(R.drawable.msg_archive, "ReGram Archive", () -> presentFragment(new ReGramArchiveActivity()));
         final boolean isCurrentThemeDark;
         if (resourceProvider != null) {
             isCurrentThemeDark = resourceProvider.isDark();
