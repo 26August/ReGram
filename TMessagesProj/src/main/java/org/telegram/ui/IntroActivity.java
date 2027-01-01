@@ -14,6 +14,7 @@ import android.animation.AnimatorSet;
 import android.animation.ValueAnimator;
 import android.content.Context;
 import android.content.pm.ActivityInfo;
+import android.graphics.Color;
 import android.graphics.PorterDuff;
 import android.graphics.drawable.GradientDrawable;
 import android.text.TextUtils;
@@ -33,6 +34,7 @@ import org.telegram.tgnet.ConnectionsManager;
 import org.telegram.messenger.MessagesController;
 import org.telegram.messenger.R;
 import org.telegram.messenger.UserConfig;
+import org.telegram.ui.ActionBar.ActionBar;
 import org.telegram.ui.ActionBar.BaseFragment;
 import org.telegram.ui.Components.LayoutHelper;
 import org.telegram.ui.Components.ScaleStateListAnimator;
@@ -202,6 +204,11 @@ public class IntroActivity extends BaseFragment {
     }
 
     @Override
+    public ActionBar createActionBar(Context context) {
+        return null;
+    }
+
+    @Override
     public boolean isSupportEdgeToEdge() {
         return true;
     }
@@ -260,9 +267,17 @@ public class IntroActivity extends BaseFragment {
         }
     }
 
+    private void applyStatusBarColor() {
+        if (getParentActivity() != null && getParentActivity().getWindow() != null) {
+            // Root draws #111318 full edge-to-edge; keep the status bar transparent over it.
+            getParentActivity().getWindow().setStatusBarColor(Color.TRANSPARENT);
+        }
+    }
+
     @Override
     public void onResume() {
         super.onResume();
+        applyStatusBarColor();
         AndroidUtilities.lockOrientation(getParentActivity(), ActivityInfo.SCREEN_ORIENTATION_PORTRAIT);
     }
 
@@ -276,6 +291,7 @@ public class IntroActivity extends BaseFragment {
     public void onFragmentDestroy() {
         super.onFragmentDestroy();
         destroyed = true;
+        applyStatusBarColor();
         MessagesController.getGlobalMainSettings().edit().putLong("intro_crashed_time", 0).apply();
     }
 

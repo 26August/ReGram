@@ -62,6 +62,7 @@ import androidx.core.view.ViewCompat;
 import androidx.core.view.WindowInsetsCompat;
 import androidx.recyclerview.widget.RecyclerView;
 
+import org.telegram.PhoneFormat.CallingCodeInfo;
 import org.telegram.PhoneFormat.PhoneFormat;
 import org.telegram.messenger.AndroidUtilities;
 import org.telegram.messenger.ApplicationLoader;
@@ -186,6 +187,10 @@ public class SettingsActivity extends BaseFragment implements NotificationCenter
     private ImageView cameraImageView;
     private TextView titleView;
     private TextView subtitleView;
+    private TextView heroUsernameView;
+    private ImageView heroPhoneToggle;
+    private boolean phoneHidden = true;
+    private String currentPhone = "";
     private TextView versionView;
     private TextView heroEditButton;
     private TextView heroQrButton;
@@ -471,7 +476,27 @@ public class SettingsActivity extends BaseFragment implements NotificationCenter
         subtitleView.setGravity(Gravity.LEFT);
         subtitleView.setSingleLine();
         subtitleView.setEllipsize(TextUtils.TruncateAt.END);
-        topView.addView(subtitleView, LayoutHelper.createFrame(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT, Gravity.LEFT | Gravity.TOP, 122, 64, 16, 0));
+
+        heroPhoneToggle = new ImageView(context);
+        heroPhoneToggle.setScaleType(ImageView.ScaleType.CENTER_INSIDE);
+        heroPhoneToggle.setPadding(dp(3), dp(3), dp(3), dp(3));
+        heroPhoneToggle.setContentDescription("Toggle phone number");
+
+        heroUsernameView = new TextView(context);
+        heroUsernameView.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 13);
+        heroUsernameView.setGravity(Gravity.LEFT);
+        heroUsernameView.setSingleLine();
+        heroUsernameView.setEllipsize(TextUtils.TruncateAt.END);
+
+        LinearLayout subtitleRow = new LinearLayout(context);
+        subtitleRow.setOrientation(LinearLayout.HORIZONTAL);
+        subtitleRow.setGravity(Gravity.CENTER_VERTICAL);
+        subtitleRow.addView(subtitleView, LayoutHelper.createLinear(LayoutHelper.WRAP_CONTENT, LayoutHelper.WRAP_CONTENT, Gravity.CENTER_VERTICAL));
+        subtitleRow.addView(heroPhoneToggle, LayoutHelper.createLinear(24, 24, Gravity.CENTER_VERTICAL, 2, 0, 2, 0));
+        subtitleRow.addView(heroUsernameView, LayoutHelper.createLinear(0, LayoutHelper.WRAP_CONTENT, 1f, Gravity.CENTER_VERTICAL, 0, 0, 0, 0));
+        subtitleView.setOnClickListener(v -> togglePhoneVisibility());
+        heroPhoneToggle.setOnClickListener(v -> togglePhoneVisibility());
+        topView.addView(subtitleRow, LayoutHelper.createFrame(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT, Gravity.LEFT | Gravity.TOP, 122, 64, 16, 0));
 
         heroCardBackground = new GradientDrawable();
         heroCardBackground.setShape(GradientDrawable.RECTANGLE);
@@ -592,17 +617,70 @@ public class SettingsActivity extends BaseFragment implements NotificationCenter
         avatarDrawable.setInfo(user);
         avatarView.setForUserOrChat(user, avatarDrawable);
         titleView.setText(UserObject.getUserName(user));
-        final StringBuilder sb = new StringBuilder();
-        if (user != null) {
-            sb.append(PhoneFormat.getInstance().format("+" + user.phone));
+        currentPhone = user != null && !TextUtils.isEmpty(user.phone) ? user.phone : "";
+        updatePhoneText();
+        final String username = user != null ? UserObject.getPublicUsername(user) : null;
+        if (!TextUtils.isEmpty(username)) {
+            heroUsernameView.setText(" • @" + username);
+            heroUsernameView.setVisibility(View.VISIBLE);
+        } else {
+            heroUsernameView.setVisibility(View.GONE);
         }
-        final String username = UserObject.getPublicUsername(user);
-        if (username != null) {
-            sb.append(" • @").append(username);
-        }
-        subtitleView.setText(sb);
 
         versionView.setText(getVersionName());
+    }
+
+    private void togglePhoneVisibility() {
+        phoneHidden = !phoneHidden;
+        updatePhoneText();
+    }
+
+    private void updatePhoneText() {
+        if (subtitleView == null) {
+            return;
+        }
+        final boolean hasPhone = !TextUtils.isEmpty(currentPhone);
+        subtitleView.setVisibility(hasPhone ? View.VISIBLE : View.GONE);
+        if (heroPhoneToggle != null) {
+            heroPhoneToggle.setVisibility(hasPhone ? View.VISIBLE : View.GONE);
+            heroPhoneToggle.setImageResource(phoneHidden ? R.drawable.regram_eye_off : R.drawable.regram_eye);
+        }
+        subtitleView.setText(getDisplayPhone(currentPhone));
+    }
+
+    private String getDisplayPhone(String phone) {
+        if (TextUtils.isEmpty(phone)) {
+            return "";
+        }
+        final String formatted = PhoneFormat.getInstance().format("+" + phone);
+        if (!phoneHidden) {
+            return formatted;
+        }
+        CallingCodeInfo info = PhoneFormat.getInstance().findCallingCodeInfo(phone);
+        int keepDigits = 2;
+        if (info != null && info.callingCode != null) {
+            int count = 0;
+            for (int i = 0; i < info.callingCode.length(); i++) {
+                if (Character.isDigit(info.callingCode.charAt(i))) {
+                    count++;
+                }
+            }
+            if (count > 0) {
+                keepDigits = count;
+            }
+        }
+        final StringBuilder masked = new StringBuilder(formatted.length());
+        int digits = 0;
+        for (int i = 0; i < formatted.length(); i++) {
+            char c = formatted.charAt(i);
+            if (c >= '0' && c <= '9') {
+                digits++;
+                masked.append(digits <= keepDigits ? c : '\u2022');
+            } else {
+                masked.append(c);
+            }
+        }
+        return masked.toString();
     }
 
 
@@ -611,6 +689,12 @@ public class SettingsActivity extends BaseFragment implements NotificationCenter
     public void updateColors() {
         titleView.setTextColor(0xFFFFFFFF);
         subtitleView.setTextColor(0xB3FFFFFF);
+        if (heroUsernameView != null) {
+            heroUsernameView.setTextColor(0xB3FFFFFF);
+        }
+        if (heroPhoneToggle != null) {
+            heroPhoneToggle.setColorFilter(new PorterDuffColorFilter(0xB3FFFFFF, PorterDuff.Mode.SRC_IN));
+        }
         if (heroCardBackground != null) {
             heroCardBackground.setColor(0xFF2F3A4E); // ponytail: fixed dark tonal hero; promote to theme key if more variants needed
         }
