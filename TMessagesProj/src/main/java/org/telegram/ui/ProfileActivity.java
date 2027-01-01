@@ -5765,6 +5765,9 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
         }
 
         avatarContainer2.addView(ratingView);
+        if (ReGramConfig.isHidePremiumNoise()) {
+            ratingView.setVisibility(View.GONE);
+        }
 
         storyView = new ProfileStoriesView(context, currentAccount, getDialogId(), isTopic, avatarContainer, avatarImage, resourcesProvider) {
             @Override
@@ -5815,7 +5818,7 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
             canvas.restore();
         });
         avatarContainer2.addView(giftsView, 0, LayoutHelper.createFrame(LayoutHelper.MATCH_PARENT, LayoutHelper.MATCH_PARENT));
-        if (ReGramConfig.isHideGiftEmojiStatus()) {
+        if (ReGramConfig.isHideGiftEmojiStatus() || ReGramConfig.isHideProfileGifts()) {
             giftsView.setVisibility(View.GONE);
         }
         final View giftsFrontLayer = giftsView.getFrontLayer();
@@ -8731,7 +8734,7 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
 
     private void checkStarRatingVisible() {
         if (ratingView != null) {
-            ratingView.setVisibility(!mediaHeaderVisible && isStarRatingVisible1);
+            ratingView.setVisibility(!ReGramConfig.isHidePremiumNoise() && !mediaHeaderVisible && isStarRatingVisible1);
         }
     }
 
@@ -9682,7 +9685,7 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
                     avatarImage.setHasStories(needInsetForStories());
                 }
                 if (chatId != 0) {
-                    boolean gift = !BuildVars.IS_BILLING_UNAVAILABLE && !getMessagesController().premiumPurchaseBlocked() && chatInfo != null && chatInfo.stargifts_available;
+                    boolean gift = !BuildVars.IS_BILLING_UNAVAILABLE && !getMessagesController().premiumPurchaseBlocked() && !ReGramConfig.isHideProfileGifts() && chatInfo != null && chatInfo.stargifts_available;
                     otherItem.setSubItemShown(gift_premium, gift);
                     if (actionsView != null) {
                         actionsView.set(ProfileActionsView.KEY_GIFT, gift);
@@ -11123,7 +11126,7 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
         }
         fetchUsersFromChannelInfo();
         if (chatId != 0) {
-            boolean gift = !BuildVars.IS_BILLING_UNAVAILABLE && !getMessagesController().premiumPurchaseBlocked() && chatInfo != null && chatInfo.stargifts_available;
+            boolean gift = !BuildVars.IS_BILLING_UNAVAILABLE && !getMessagesController().premiumPurchaseBlocked() && !ReGramConfig.isHideProfileGifts() && chatInfo != null && chatInfo.stargifts_available;
             otherItem.setSubItemShown(gift_premium, gift);
             if (actionsView != null) {
                 actionsView.set(ProfileActionsView.KEY_GIFT, gift);
@@ -11349,6 +11352,7 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
         balanceDividerRow = -1;
         hasMusic = false;
         hasBalance = userId != 0 && userInfo != null && userInfo.wallet_card != null
+                && !ReGramConfig.isHidePremiumNoise()
                 && (imageUpdater == null || myProfile);
 
         unblockRow = -1;
@@ -12226,18 +12230,18 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
                 if (user.scam || user.fake) {
                     nameTextView.setRightDrawable2(getScamDrawable(user.scam ? 0 : 1));
                     nameTextViewRightDrawable2ContentDescription = LocaleController.getString(R.string.ScamMessage);
-                } else if (user.verified) {
+                } else if (user.verified && !ReGramConfig.isHidePremiumNoise()) {
                     nameTextView.setRightDrawable2(getVerifiedCrossfadeDrawable());
                     nameTextViewRightDrawable2ContentDescription = LocaleController.getString(R.string.AccDescrVerified);
                 } else {
                     nameTextView.setRightDrawable2(null);
                     nameTextViewRightDrawable2ContentDescription = null;
                 }
-                if (user != null && !MessagesController.isSupportUser(user) && DialogObject.getEmojiStatusDocumentId(emojiStatus) != 0) {
+                if (user != null && !ReGramConfig.isHidePremiumNoise() && !MessagesController.isSupportUser(user) && DialogObject.getEmojiStatusDocumentId(emojiStatus) != 0) {
                     rightIconIsStatus = true;
                     nameTextView.setRightDrawable(getEmojiStatusDrawable(emojiStatus, true, true));
                     nameTextViewRightDrawableContentDescription = LocaleController.getString(R.string.AccDescrPremium);
-                } else if (getMessagesController().isPremiumUser(user)) {
+                } else if (!ReGramConfig.isHidePremiumNoise() && getMessagesController().isPremiumUser(user)) {
                     rightIconIsPremium = true;
                     nameTextView.setRightDrawable(getEmojiStatusDrawable(null, true, true));
                     nameTextViewRightDrawableContentDescription = LocaleController.getString(R.string.AccDescrPremium);
@@ -12491,14 +12495,14 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
                 if (chat.scam || chat.fake) {
                     nameTextView.setRightDrawable2(getScamDrawable(chat.scam ? 0 : 1));
                     nameTextViewRightDrawableContentDescription = LocaleController.getString(R.string.ScamMessage);
-                } else if (chat.verified) {
+                } else if (chat.verified && !ReGramConfig.isHidePremiumNoise()) {
                     nameTextView.setRightDrawable2(getVerifiedCrossfadeDrawable());
                     nameTextViewRightDrawableContentDescription = LocaleController.getString(R.string.AccDescrVerified);
                 } else {
                     nameTextView.setRightDrawable2(null);
                     nameTextViewRightDrawableContentDescription = null;
                 }
-                if (DialogObject.getEmojiStatusDocumentId(chat.emoji_status) != 0) {
+                if (!ReGramConfig.isHidePremiumNoise() && DialogObject.getEmojiStatusDocumentId(chat.emoji_status) != 0) {
                     nameTextView.setRightDrawable(getEmojiStatusDrawable(chat.emoji_status, true, false));
                     nameTextView.setRightDrawableOutside(true);
                     nameTextViewRightDrawableContentDescription = null;
@@ -12854,7 +12858,7 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
                     otherItem.addSubItem(delete_contact, R.drawable.msg_delete, LocaleController.getString(R.string.DeleteContact));
                 }
                 if (!UserObject.isDeleted(user) && !isBot && currentEncryptedChat == null && !userBlocked && userId != 333000 && userId != 777000 && userId != 42777) {
-                    if (!BuildVars.IS_BILLING_UNAVAILABLE && !user.self && !user.bot && !MessagesController.isSupportUser(user) && !getMessagesController().premiumPurchaseBlocked()) {
+                    if (!BuildVars.IS_BILLING_UNAVAILABLE && !ReGramConfig.isHideProfileGifts() && !user.self && !user.bot && !MessagesController.isSupportUser(user) && !getMessagesController().premiumPurchaseBlocked()) {
                         StarsController.getInstance(currentAccount).loadStarGifts();
                         otherItem.addSubItem(gift_premium, R.drawable.msg_gift_premium, LocaleController.getString(R.string.ProfileSendAGift));
                         giftAction = true;
@@ -12946,7 +12950,7 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
                         otherItem.addSubItem(share, R.drawable.msg_share, LocaleController.getString(R.string.BotShare));
                         shareAction = !chat.creator;
                     }
-                    if (!BuildVars.IS_BILLING_UNAVAILABLE && !getMessagesController().premiumPurchaseBlocked()) {
+                    if (!BuildVars.IS_BILLING_UNAVAILABLE && !ReGramConfig.isHideProfileGifts() && !getMessagesController().premiumPurchaseBlocked()) {
                         StarsController.getInstance(currentAccount).loadStarGifts();
                         otherItem.addSubItem(gift_premium, R.drawable.msg_gift_premium, LocaleController.getString(R.string.ProfileSendAGiftToChannel));
                         otherItem.setSubItemShown(gift_premium, chatInfo != null && chatInfo.stargifts_available);

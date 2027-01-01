@@ -22280,6 +22280,13 @@ public class ChatActivity extends BaseFragment implements
             postponedScrollToLastMessageQueryIndex = 0;
         }
         ArrayList<MessageObject> messArr = (ArrayList<MessageObject>) args[2];
+        if (ReGramConfig.isHideProfileGifts() || ReGramConfig.isHideBannersPrompts()) {
+            for (int i = messArr.size() - 1; i >= 0; i--) {
+                if (regramShouldHideBannerOrGift(messArr.get(i))) {
+                    messArr.remove(i);
+                }
+            }
+        }
         layOutWidgetsForSideMenu(messArr);
 
         boolean universalNotify = false;
@@ -27192,6 +27199,26 @@ public class ChatActivity extends BaseFragment implements
     private Runnable updateStreamingTopic;
 
     private ArrayList<MessageObject> notPushedSponsoredMessages;
+    private boolean regramShouldHideBannerOrGift(MessageObject m) {
+        if (m == null || m.messageOwner == null) {
+            return false;
+        }
+        if (ReGramConfig.isHideBannersPrompts() && m.type == MessageObject.TYPE_JOINED_CHANNEL) {
+            return true;
+        }
+        if (ReGramConfig.isHideProfileGifts() && (
+                m.messageOwner.action instanceof TLGen_MessageAction_messageActionStarGift ||
+                m.messageOwner.action instanceof TLGen_MessageAction_messageActionStarGiftUnique ||
+                m.messageOwner.action instanceof TLGen_MessageAction_messageActionStarGiftPurchaseOffer ||
+                m.messageOwner.action instanceof TLGen_MessageAction_messageActionGiftStars ||
+                m.messageOwner.action instanceof TLGen_MessageAction_messageActionGiftTon ||
+                m.messageOwner.action instanceof TLGen_MessageAction_messageActionGiftPremium ||
+                m.messageOwner.action instanceof TLGen_MessageAction_messageActionGiftCode)) {
+            return true;
+        }
+        return false;
+    }
+
     private void processNewMessages(ArrayList<MessageObject> arr) {
         processNewMessages(arr, true);
     }
@@ -27200,6 +27227,16 @@ public class ChatActivity extends BaseFragment implements
             return;
         }
         FileLog.d("processNewMessages " + arr.size() + " messages");
+        if ((ReGramConfig.isHideProfileGifts() || ReGramConfig.isHideBannersPrompts()) && !arr.isEmpty()) {
+            for (int i = arr.size() - 1; i >= 0; i--) {
+                if (regramShouldHideBannerOrGift(arr.get(i))) {
+                    arr.remove(i);
+                }
+            }
+            if (arr.isEmpty()) {
+                return;
+            }
+        }
         if (ReGramConfig.isRegexFilterEnabled() && dialog_id < 0 && !arr.isEmpty()) {
             for (int i = arr.size() - 1; i >= 0; i--) {
                 MessageObject m = arr.get(i);

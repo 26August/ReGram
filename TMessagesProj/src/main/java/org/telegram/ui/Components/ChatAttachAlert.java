@@ -7,6 +7,7 @@
  */
 
 package org.telegram.ui.Components;
+import org.telegram.messenger.ReGramConfig;
 
 import static org.telegram.messenger.AndroidUtilities.dp;
 import static org.telegram.messenger.AndroidUtilities.dpf2;
@@ -4301,6 +4302,9 @@ public class ChatAttachAlert extends AttachSheetDialog implements NotificationCe
     }
 
     private void showCaptionLimitBulletin(BaseFragment parentFragment) {
+        if (ReGramConfig.isHidePremiumNoise()) {
+            return;
+        }
         if (!(parentFragment instanceof ChatActivity) || !ChatObject.isChannelAndNotMegaGroup(((ChatActivity) parentFragment).getCurrentChat())) {
             return;
         }
@@ -8496,7 +8500,7 @@ public class ChatAttachAlert extends AttachSheetDialog implements NotificationCe
                     naturalWidths.put(position, (int) attachButton.glassTabView.measureAttachTabWidth());
                     attachButton.glassTabView.setAdditionalWidth(getAdditionalWidth(position));
                     attachButton.glassTabView.setCounter(err ? "!" : null, err, false);
-                    attachButton.glassTabView.setPremiumBadge(needPremium && !UserConfig.getInstance(currentAccount).isPremium());
+                    attachButton.glassTabView.setPremiumBadge(needPremium && !ReGramConfig.isHidePremiumNoise() && !UserConfig.getInstance(currentAccount).isPremium());
                     // a recycled button (a rebind of all, e.g. after a permission prompt) takes this tab's selection
                     attachButton.updateCheckedState(false);
                     break;

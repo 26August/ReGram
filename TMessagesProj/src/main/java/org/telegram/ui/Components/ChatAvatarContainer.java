@@ -7,6 +7,7 @@
  */
 
 package org.telegram.ui.Components;
+import org.telegram.messenger.ReGramConfig;
 
 import static org.telegram.messenger.AndroidUtilities.dp;
 import static org.telegram.messenger.AndroidUtilities.dpf2;
@@ -955,6 +956,11 @@ public class ChatAvatarContainer extends FrameLayout implements FactorAnimator.T
     }
 
     public void setTitle(CharSequence value, boolean scam, boolean fake, boolean spam, boolean verified, boolean premium, TLRPC.EmojiStatus emojiStatus, boolean animated) {
+        if (ReGramConfig.isHidePremiumNoise()) {
+            verified = false;
+            premium = false;
+            emojiStatus = null;
+        }
         if (value != null) {
             value = Emoji.replaceEmoji(value, titleTextView.getPaint().getFontMetricsInt(), false);
         }

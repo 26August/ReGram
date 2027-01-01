@@ -7,6 +7,7 @@
  */
 
 package org.telegram.messenger.voip;
+import org.telegram.messenger.ReGramConfig;
 
 import org.telegram.messenger.broadcast.BroadcastController;
 import org.telegram.messenger.broadcast.RtmpStreamPlayer;
@@ -2163,6 +2164,9 @@ public class VoIPService extends Service implements SensorEventListener, AudioMa
 	}
 
 	private void startRatingActivity() {
+		if (ReGramConfig.isHideBannersPrompts()) {
+			return;
+		}
 		try {
 			PendingIntent.getActivity(VoIPService.this, 0, new Intent(VoIPService.this, VoIPFeedbackActivity.class)
 					.putExtra("call_id", privateCall.id)

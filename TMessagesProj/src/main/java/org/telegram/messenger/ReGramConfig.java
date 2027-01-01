@@ -72,6 +72,18 @@ public final class ReGramConfig {
     public static boolean isHideGiftEmojiStatus() { return getBool("hide_gift_emoji_status"); }
     public static void setHideGiftEmojiStatus(boolean v) { setBool("hide_gift_emoji_status", v); }
 
+    public static boolean isHideProfileGifts() { return getBool("hide_profile_gifts"); }
+    public static void setHideProfileGifts(boolean v) { setBool("hide_profile_gifts", v); }
+
+    public static boolean isHidePremiumNoise() { return getBool("hide_premium_noise"); }
+    public static void setHidePremiumNoise(boolean v) { setBool("hide_premium_noise", v); }
+
+    public static boolean isHideBannersPrompts() { return getBool("hide_banners_prompts"); }
+    public static void setHideBannersPrompts(boolean v) { setBool("hide_banners_prompts", v); }
+
+    public static boolean isHideRecentLauncher() { return getBool("hide_recent_launcher"); }
+    public static void setHideRecentLauncher(boolean v) { setBool("hide_recent_launcher", v); }
+
     public static boolean isAntiDelete() { return getBool("anti_delete"); }
     public static void setAntiDelete(boolean v) { setBool("anti_delete", v); }
 

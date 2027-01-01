@@ -1597,6 +1597,11 @@ public class DialogCell extends BaseCell implements StoriesListPlaceProvider.Ava
                     }
                 }
             }
+            if (ReGramConfig.isHidePremiumNoise()) {
+                drawVerified = false;
+                drawBotVerified = false;
+                drawPremium = false;
+            }
 
             int lastDate = lastMessageDate;
             if (lastMessageDate == 0 && message != null) {

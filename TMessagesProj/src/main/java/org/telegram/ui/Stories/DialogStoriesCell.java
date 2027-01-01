@@ -1,4 +1,5 @@
 package org.telegram.ui.Stories;
+import org.telegram.messenger.ReGramConfig;
 
 import static org.telegram.messenger.AndroidUtilities.dp;
 import static org.telegram.messenger.AndroidUtilities.dpf2;
@@ -2175,6 +2176,12 @@ public class DialogStoriesCell extends FrameLayout implements NotificationCenter
 
     public void updateStatus(TLGen_User user, boolean animated) {
         if (statusDrawable == null || actionBar == null) {
+            return;
+        }
+        if (ReGramConfig.isHidePremiumNoise()) {
+            statusDrawable.set((Drawable) null, animated);
+            statusDrawable.setParticles(false, animated);
+            emojiStatusView.invalidate();
             return;
         }
         Long emojiStatusId = UserObject.getEmojiStatusDocumentId(user);

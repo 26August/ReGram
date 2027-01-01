@@ -7,6 +7,7 @@
  */
 
 package org.telegram.ui.Cells;
+import org.telegram.messenger.ReGramConfig;
 
 import org.telegram.messenger.FileLog;
 import static org.telegram.messenger.AndroidUtilities.dp;
@@ -471,6 +472,10 @@ public class ProfileSearchCell extends BaseCell implements NotificationCenter.No
             drawSpam = isSpamMarked(user);
             drawCheck = !drawSpam && user.verified;
             drawPremium = !drawSpam && !savedMessages && MessagesController.getInstance(currentAccount).isPremiumUser(user);
+            if (ReGramConfig.isHidePremiumNoise()) {
+                drawCheck = false;
+                drawPremium = false;
+            }
             updateStatus(drawCheck, user, null, false);
             if (drawSpam) {
                 Theme.dialogs_spamDrawable.checkText();
@@ -809,6 +814,12 @@ public class ProfileSearchCell extends BaseCell implements NotificationCenter.No
 
     public void updateStatus(boolean verified, TLGen_User user, TLGen_Chat chat, boolean animated) {
         statusDrawable.center = LocaleController.isRTL;
+        if (ReGramConfig.isHidePremiumNoise()) {
+            statusDrawable.set((Drawable) null, animated);
+            statusDrawable.setColor(Theme.getColor(Theme.key_chats_verifiedBackground, resourcesProvider));
+            botVerificationDrawable.set((Drawable) null, animated);
+            return;
+        }
         if (isSpamMarked(user)) {
             statusDrawable.set((Drawable) null, animated);
             statusDrawable.setColor(Theme.getColor(Theme.key_chats_verifiedBackground, resourcesProvider));

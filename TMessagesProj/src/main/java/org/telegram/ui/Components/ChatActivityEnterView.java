@@ -7,6 +7,7 @@
  */
 
 package org.telegram.ui.Components;
+import org.telegram.messenger.ReGramConfig;
 
 import static org.telegram.messenger.AndroidUtilities.dp;
 import static org.telegram.messenger.AndroidUtilities.dpf2;
@@ -17354,6 +17355,7 @@ public class ChatActivityEnterView extends FrameLayout implements
         final TLGen_UserFull myUserInfo = MessagesController.getInstance(currentAccount).getUserFull(UserConfig.getInstance(currentAccount).getClientUserId());
         final TLGen_User user = getParentFragment() == null ? null : getParentFragment().getCurrentUser();
         final boolean visible =
+            !ReGramConfig.isHideProfileGifts() &&
             !MessagesController.getInstance(currentAccount).premiumPurchaseBlocked() &&
             getParentFragment() != null && user != null &&
             !BuildVars.IS_BILLING_UNAVAILABLE &&

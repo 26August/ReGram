@@ -9120,6 +9120,9 @@ public class MessagesController extends BaseController implements NotificationCe
                 } else if (!TextUtils.isEmpty(res.psa_type)) {
                     promoDialogType = PROMO_TYPE_PSA;
                     promoPsaType = res.psa_type;
+                    if (ReGramConfig.isHideBannersPrompts()) {
+                        noDialog = true;
+                    }
                 } else {
                     promoDialogType = PROMO_TYPE_OTHER;
                 }

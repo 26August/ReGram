@@ -7,6 +7,7 @@
  */
 
 package org.telegram.ui.Components;
+import org.telegram.messenger.ReGramConfig;
 
 import static org.telegram.messenger.AndroidUtilities.dp;
 import static org.telegram.messenger.AndroidUtilities.lerp;
@@ -4065,6 +4066,9 @@ public class EmojiView extends FrameLayout implements
         private int currentButtonState;
         private AnimatorSet stateAnimator;
         public void updateState(int state, boolean animated) {
+            if (ReGramConfig.isHidePremiumNoise() && state == BUTTON_STATE_LOCKED) {
+                state = BUTTON_STATE_EMPTY;
+            }
             if ((state == BUTTON_STATE_EMPTY) != (currentButtonState == BUTTON_STATE_EMPTY)) {
                 requestLayout();
             }

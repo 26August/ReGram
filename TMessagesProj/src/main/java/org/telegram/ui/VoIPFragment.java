@@ -1,4 +1,5 @@
 package org.telegram.ui;
+import org.telegram.messenger.ReGramConfig;
 
 import static org.telegram.messenger.AndroidUtilities.dp;
 import static org.telegram.messenger.AndroidUtilities.isTablet;
@@ -1840,7 +1841,7 @@ public class VoIPFragment implements
                 }
                 break;
             case VoIPService.STATE_ENDED:
-                boolean hasRate = service != null && service.hasRate();
+                boolean hasRate = service != null && service.hasRate() && !ReGramConfig.isHideBannersPrompts();
                 currentUserTextureView.saveCameraLastBitmap();
                 if (hasRate && !isFinished) {
                     final boolean uiVisibleLocal = uiVisible;

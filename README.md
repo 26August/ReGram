@@ -37,6 +37,10 @@ ReGram is not affiliated with Telegram. Use your own API credentials, signing ke
 - **Hide Story Avatars** — tapping an avatar opens the profile instead of stories.
 - **Hide Gift / Emoji Status** — hide gifts and emoji status on profiles.
 - **Hide Last Message Preview** — show chat list previews under a spoiler.
+- **Hide Profile Gifts & Actions** — hide gift buttons, gift tabs, and gift service messages.
+- **Hide Premium & Badges Noise** — hide premium stars, verified badges, ratings, balance, and premium upsells.
+- **Hide Banners & Prompts** — hide promo hints, PSA dialogs, similar channel cards, call rating, and permission prompts.
+- **Hide Recent Launcher Shortcuts** — do not push recent or frequent chats to the Android launcher.
 
 ### Local Store
 - **Anti-Delete Archive** — retain deleted messages in a local SQLite store.

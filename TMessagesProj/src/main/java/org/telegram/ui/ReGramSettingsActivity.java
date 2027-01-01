@@ -95,6 +95,10 @@ public class ReGramSettingsActivity extends BaseFragment {
         addToggleRow(context, ui, "hide_story_avatars", "Hide Story Avatars", "Tap an avatar to open the profile instead of stories", R.drawable.settings_stars, Theme.key_m3_tertiaryContainer, Theme.key_m3_onTertiaryContainer);
         addToggleRow(context, ui, "hide_gift_emoji_status", "Hide Gift / Emoji Status", "Hide gifts and emoji status on profiles", R.drawable.settings_gift, Theme.key_m3_primaryContainer, Theme.key_m3_onPrimaryContainer);
         addToggleRow(context, ui, "hide_last_message_preview", "Hide Last Message Preview", "Show chat list previews under a spoiler", R.drawable.settings_chat, Theme.key_m3_secondaryContainer, Theme.key_m3_onSecondaryContainer);
+        addToggleRow(context, ui, "hide_profile_gifts", "Hide Profile Gifts & Actions", "Hide gift buttons, tabs and gift messages", R.drawable.settings_gift, Theme.key_m3_primaryContainer, Theme.key_m3_onPrimaryContainer);
+        addToggleRow(context, ui, "hide_premium_noise", "Hide Premium & Badges Noise", "Hide premium stars, verified badges, ratings and upsells", R.drawable.settings_stars, Theme.key_m3_tertiaryContainer, Theme.key_m3_onTertiaryContainer);
+        addToggleRow(context, ui, "hide_banners_prompts", "Hide Banners & Prompts", "Hide promo hints, PSA, similar channels and permission or call prompts", R.drawable.settings_policy, Theme.key_m3_secondaryContainer, Theme.key_m3_onSecondaryContainer);
+        addToggleRow(context, ui, "hide_recent_launcher", "Hide Recent Launcher Shortcuts", "Do not push frequent chats to the app launcher", R.drawable.settings_data, Theme.key_m3_primaryContainer, Theme.key_m3_onPrimaryContainer);
 
         LinearLayout store = createSection(context, content, "Local Store & Filters", R.drawable.settings_policy);
         addToggleRow(context, store, "anti_delete", "Anti-Delete Archive", "Active: Java hook + rust_core SQLite store", R.drawable.settings_folders, Theme.key_m3_tertiaryContainer, Theme.key_m3_onTertiaryContainer);
@@ -314,6 +318,10 @@ public class ReGramSettingsActivity extends BaseFragment {
             case "speed_boost": return ReGramConfig.isSpeedBoost();
             case "hide_stories": return ReGramConfig.isHideStories();
             case "hide_gift_emoji_status": return ReGramConfig.isHideGiftEmojiStatus();
+            case "hide_profile_gifts": return ReGramConfig.isHideProfileGifts();
+            case "hide_premium_noise": return ReGramConfig.isHidePremiumNoise();
+            case "hide_banners_prompts": return ReGramConfig.isHideBannersPrompts();
+            case "hide_recent_launcher": return ReGramConfig.isHideRecentLauncher();
             case "anti_delete": return ReGramConfig.isAntiDelete();
             case "edit_history": return ReGramConfig.isEditHistory();
             case "regex_filter_enabled": return ReGramConfig.isRegexFilterEnabled();
@@ -340,6 +348,10 @@ public class ReGramSettingsActivity extends BaseFragment {
             case "speed_boost": ReGramConfig.setSpeedBoost(value); break;
             case "hide_stories": ReGramConfig.setHideStories(value); break;
             case "hide_gift_emoji_status": ReGramConfig.setHideGiftEmojiStatus(value); break;
+            case "hide_profile_gifts": ReGramConfig.setHideProfileGifts(value); break;
+            case "hide_premium_noise": ReGramConfig.setHidePremiumNoise(value); break;
+            case "hide_banners_prompts": ReGramConfig.setHideBannersPrompts(value); break;
+            case "hide_recent_launcher": ReGramConfig.setHideRecentLauncher(value); break;
             case "anti_delete": ReGramConfig.setAntiDelete(value); break;
             case "edit_history": ReGramConfig.setEditHistory(value); break;
             case "regex_filter_enabled": ReGramConfig.setRegexFilterEnabled(value); break;
@@ -354,7 +366,7 @@ public class ReGramSettingsActivity extends BaseFragment {
                 break;
             case "copy_username_as_handle": ReGramConfig.setCopyUsernameAsHandle(value); break;
         }
-        if ("hide_last_message_preview".equals(key) || "hide_channel_share_button".equals(key) || "hide_story_avatars".equals(key) || "hide_stories".equals(key)) {
+        if ("hide_last_message_preview".equals(key) || "hide_channel_share_button".equals(key) || "hide_story_avatars".equals(key) || "hide_stories".equals(key) || "hide_profile_gifts".equals(key) || "hide_premium_noise".equals(key) || "hide_banners_prompts".equals(key) || "hide_recent_launcher".equals(key)) {
             NotificationCenter.getInstance(UserConfig.selectedAccount).postNotificationName(NotificationCenter.dialogsNeedReload);
             NotificationCenter.getInstance(UserConfig.selectedAccount).postNotificationName(NotificationCenter.updateInterfaces, 0);
         }
