@@ -2,12 +2,37 @@ name: Build ReGram
 
 on:
   workflow_dispatch:
+    inputs:
+      build_type:
+        description: 'Build type'
+        required: true
+        default: debug
+        type: choice
+        options:
+          - debug
+          - release
+      version_name:
+        description: 'Version name override (optional, e.g. 13.5.1)'
+        required: false
+        default: ''
+        type: string
+      version_code:
+        description: 'Version code override (optional, integer)'
+        required: false
+        default: ''
+        type: string
   push:
     branches: [ master, main ]
 
 jobs:
   build:
     runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    env:
+      BUILD_TYPE: ${{ github.event.inputs.build_type || 'debug' }}
+      VERSION_NAME: ${{ github.event.inputs.version_name }}
+      VERSION_CODE: ${{ github.event.inputs.version_code }}
     steps:
       - name: Checkout
         uses: actions/checkout@v4
@@ -65,6 +90,24 @@ jobs:
           chmod 600 TMessagesProj/config/regram.keystore
           test -s TMessagesProj/config/regram.keystore
 
+      - name: Apply version override
+        run: |
+          if [ -n "$VERSION_NAME" ]; then
+            if ! echo "$VERSION_NAME" | grep -Eq '^[0-9A-Za-z._-]+$'; then
+              echo "Invalid version_name: $VERSION_NAME"
+              exit 1
+            fi
+            sed -i "s/^APP_VERSION_NAME=.*/APP_VERSION_NAME=$VERSION_NAME/" gradle.properties
+          fi
+          if [ -n "$VERSION_CODE" ]; then
+            if ! echo "$VERSION_CODE" | grep -Eq '^[0-9]+$'; then
+              echo "Invalid version_code: $VERSION_CODE"
+              exit 1
+            fi
+            sed -i "s/^APP_VERSION_CODE=.*/APP_VERSION_CODE=$VERSION_CODE/" gradle.properties
+          fi
+          grep -E '^APP_VERSION_(NAME|CODE)=' gradle.properties
+
       - name: Clean build cache
         run: |
           sed -i 's/\r$//' gradlew
@@ -82,14 +125,43 @@ jobs:
         run: |
           sed -i 's/\r$//' gradlew
           chmod +x gradlew
-          ./gradlew :TMessagesProj:compileDebugJavaWithJavac --no-daemon --stacktrace --build-cache
+          if [ "$BUILD_TYPE" = "release" ]; then
+            ./gradlew :TMessagesProj:compileReleaseJavaWithJavac --no-daemon --stacktrace --build-cache
+          else
+            ./gradlew :TMessagesProj:compileDebugJavaWithJavac --no-daemon --stacktrace --build-cache
+          fi
 
-      - name: Build debug APK
-        run: ./gradlew :TMessagesProj_App:assembleDebug --no-daemon --stacktrace --build-cache
+      - name: Build APK
+        run: |
+          if [ "$BUILD_TYPE" = "release" ]; then
+            ./gradlew :TMessagesProj_App:assembleRelease --no-daemon --stacktrace --build-cache
+          else
+            ./gradlew :TMessagesProj_App:assembleDebug --no-daemon --stacktrace --build-cache
+          fi
 
-      - name: Upload APK
+      - name: Upload debug APK artifact
+        if: env.BUILD_TYPE != 'release'
         uses: actions/upload-artifact@v4
         with:
           name: regram-debug-apk
           path: TMessagesProj_App/build/outputs/apk/**/*.apk
           if-no-files-found: error
+
+      - name: Publish release APK
+        if: env.BUILD_TYPE == 'release'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          VERSION="$(grep -E '^APP_VERSION_NAME=' gradle.properties | cut -d= -f2)"
+          TAG="v${VERSION}"
+          mapfile -t APKS < <(find TMessagesProj_App/build/outputs/apk -type f -name '*.apk' | sort)
+          if [ "${#APKS[@]}" -eq 0 ]; then
+            echo "No release APK found"
+            exit 1
+          fi
+          echo "Release $TAG APKs: ${APKS[*]}"
+          if gh release view "$TAG" >/dev/null 2>&1; then
+            gh release upload "$TAG" "${APKS[@]}" --clobber
+          else
+            gh release create "$TAG" "${APKS[@]}" --title "ReGram $VERSION" --generate-notes
+          fi
