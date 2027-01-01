@@ -159,9 +159,16 @@ jobs:
             echo "No release APK found"
             exit 1
           fi
-          echo "Release $TAG APKs: ${APKS[*]}"
-          if gh release view "$TAG" >/dev/null 2>&1; then
-            gh release upload "$TAG" "${APKS[@]}" --clobber
-          else
-            gh release create "$TAG" "${APKS[@]}" --title "ReGram $VERSION" --generate-notes
+          mkdir -p release-apks
+          RENAMED=()
+          for apk in "${APKS[@]}"; do
+            flavor="$(basename "$(dirname "$(dirname "$apk")")")"
+            out="release-apks/ReGram-${VERSION}-${flavor}-release.apk"
+            cp "$apk" "$out"
+            RENAMED+=("$out")
+          done
+          echo "Release $TAG APKs: ${RENAMED[*]}"
+          if ! gh release view "$TAG" >/dev/null 2>&1; then
+            gh release create "$TAG" --title "ReGram $VERSION" --generate-notes
           fi
+          gh release upload "$TAG" "${RENAMED[@]}" --clobber
