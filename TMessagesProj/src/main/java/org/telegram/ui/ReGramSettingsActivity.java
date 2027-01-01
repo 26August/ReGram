@@ -20,8 +20,10 @@ import android.widget.Switch;
 import android.widget.TextView;
 
 import org.telegram.messenger.AndroidUtilities;
+import org.telegram.messenger.NotificationCenter;
 import org.telegram.messenger.R;
 import org.telegram.messenger.ReGramConfig;
+import org.telegram.messenger.UserConfig;
 import org.telegram.ui.ActionBar.ActionBar;
 import org.telegram.ui.ActionBar.BaseFragment;
 import org.telegram.ui.ActionBar.Theme;
@@ -73,11 +75,16 @@ public class ReGramSettingsActivity extends BaseFragment {
         addToggleRow(context, privacy, "send_offline", "Send Offline", "Go offline right after sending a message", R.drawable.settings_data, Theme.key_m3_secondaryContainer, Theme.key_m3_onSecondaryContainer);
         addToggleRow(context, privacy, "read_on_interact", "Read on Interact", "Mark as read only after replying or reacting", R.drawable.settings_chat, Theme.key_m3_tertiaryContainer, Theme.key_m3_onTertiaryContainer);
         addToggleRow(context, privacy, "save_restricted_content", "Save Restricted Content", "Allow saving, forwarding and screenshots", R.drawable.settings_features, Theme.key_m3_primaryContainer, Theme.key_m3_onPrimaryContainer);
+        addToggleRow(context, privacy, "incognito_keyboard", "Incognito Keyboard", "Ask keyboards not to learn typed text", R.drawable.settings_privacy, Theme.key_m3_secondaryContainer, Theme.key_m3_onSecondaryContainer);
+        addToggleRow(context, privacy, "anonymous_file_names", "Anonymous File Names", "Send photos and videos as photo.ext / video.ext files", R.drawable.settings_data, Theme.key_m3_tertiaryContainer, Theme.key_m3_onTertiaryContainer);
+        addToggleRow(context, privacy, "hide_recents_preview", "Hide Preview in Recent Apps", "Hide chats in Android app switcher without blocking screenshots", R.drawable.settings_data, Theme.key_m3_primaryContainer, Theme.key_m3_onPrimaryContainer);
 
         LinearLayout chat = createSection(context, content, "Chat & Media", R.drawable.settings_chat);
         addToggleRow(context, chat, "hide_sponsored", "Hide Sponsored Messages", "Hide ads in channels and bots", R.drawable.settings_features, Theme.key_m3_secondaryContainer, Theme.key_m3_onSecondaryContainer);
         addToggleRow(context, chat, "show_ids", "Show User / Chat ID & DC", "Append ID and Datacenter to profile status", R.drawable.settings_account, Theme.key_m3_tertiaryContainer, Theme.key_m3_onTertiaryContainer);
         addToggleRow(context, chat, "forward_without_quote", "Forward Without Quote", "Add a menu action that drops the author name", R.drawable.settings_chat, Theme.key_m3_primaryContainer, Theme.key_m3_onPrimaryContainer);
+        addToggleRow(context, chat, "hide_channel_share_button", "Hide Channel Share Button", "Hide the round share button on channel posts", R.drawable.settings_chat, Theme.key_m3_secondaryContainer, Theme.key_m3_onSecondaryContainer);
+        addToggleRow(context, chat, "copy_username_as_handle", "Copy Username as @handle", "Copy @username instead of a t.me link", R.drawable.settings_account, Theme.key_m3_tertiaryContainer, Theme.key_m3_onTertiaryContainer);
         addDoubleTapRow(context, chat);
 
         LinearLayout performance = createSection(context, content, "Performance", R.drawable.settings_data);
@@ -85,7 +92,9 @@ public class ReGramSettingsActivity extends BaseFragment {
 
         LinearLayout ui = createSection(context, content, "UI Customization", R.drawable.settings_folders);
         addToggleRow(context, ui, "hide_stories", "Hide Stories", "Hide the stories row in chats list and profiles", R.drawable.settings_stars, Theme.key_m3_secondaryContainer, Theme.key_m3_onSecondaryContainer);
+        addToggleRow(context, ui, "hide_story_avatars", "Hide Story Avatars", "Tap an avatar to open the profile instead of stories", R.drawable.settings_stars, Theme.key_m3_tertiaryContainer, Theme.key_m3_onTertiaryContainer);
         addToggleRow(context, ui, "hide_gift_emoji_status", "Hide Gift / Emoji Status", "Hide gifts and emoji status on profiles", R.drawable.settings_gift, Theme.key_m3_primaryContainer, Theme.key_m3_onPrimaryContainer);
+        addToggleRow(context, ui, "hide_last_message_preview", "Hide Last Message Preview", "Show chat list previews under a spoiler", R.drawable.settings_chat, Theme.key_m3_secondaryContainer, Theme.key_m3_onSecondaryContainer);
 
         LinearLayout store = createSection(context, content, "Local Store & Filters", R.drawable.settings_policy);
         addToggleRow(context, store, "anti_delete", "Anti-Delete Archive", "Active: Java hook + rust_core SQLite store", R.drawable.settings_folders, Theme.key_m3_tertiaryContainer, Theme.key_m3_onTertiaryContainer);
@@ -308,11 +317,18 @@ public class ReGramSettingsActivity extends BaseFragment {
             case "anti_delete": return ReGramConfig.isAntiDelete();
             case "edit_history": return ReGramConfig.isEditHistory();
             case "regex_filter_enabled": return ReGramConfig.isRegexFilterEnabled();
+            case "hide_last_message_preview": return ReGramConfig.isHideLastMessagePreview();
+            case "hide_channel_share_button": return ReGramConfig.isHideChannelShareButton();
+            case "hide_story_avatars": return ReGramConfig.isHideStoryAvatars();
+            case "incognito_keyboard": return ReGramConfig.isIncognitoKeyboard();
+            case "anonymous_file_names": return ReGramConfig.isAnonymousFileNames();
+            case "hide_recents_preview": return ReGramConfig.isHideRecentsPreview();
+            case "copy_username_as_handle": return ReGramConfig.isCopyUsernameAsHandle();
             default: return false;
         }
     }
 
-    private static void setBool(String key, boolean value) {
+    private void setBool(String key, boolean value) {
         switch (key) {
             case "ghost_mode": ReGramConfig.setGhostMode(value); break;
             case "send_offline": ReGramConfig.setSendOffline(value); break;
@@ -327,6 +343,20 @@ public class ReGramSettingsActivity extends BaseFragment {
             case "anti_delete": ReGramConfig.setAntiDelete(value); break;
             case "edit_history": ReGramConfig.setEditHistory(value); break;
             case "regex_filter_enabled": ReGramConfig.setRegexFilterEnabled(value); break;
+            case "hide_last_message_preview": ReGramConfig.setHideLastMessagePreview(value); break;
+            case "hide_channel_share_button": ReGramConfig.setHideChannelShareButton(value); break;
+            case "hide_story_avatars": ReGramConfig.setHideStoryAvatars(value); break;
+            case "incognito_keyboard": ReGramConfig.setIncognitoKeyboard(value); break;
+            case "anonymous_file_names": ReGramConfig.setAnonymousFileNames(value); break;
+            case "hide_recents_preview":
+                ReGramConfig.setHideRecentsPreview(value);
+                ReGramConfig.syncRecents(getParentActivity());
+                break;
+            case "copy_username_as_handle": ReGramConfig.setCopyUsernameAsHandle(value); break;
+        }
+        if ("hide_last_message_preview".equals(key) || "hide_channel_share_button".equals(key) || "hide_story_avatars".equals(key) || "hide_stories".equals(key)) {
+            NotificationCenter.getInstance(UserConfig.selectedAccount).postNotificationName(NotificationCenter.dialogsNeedReload);
+            NotificationCenter.getInstance(UserConfig.selectedAccount).postNotificationName(NotificationCenter.updateInterfaces, 0);
         }
     }
 }

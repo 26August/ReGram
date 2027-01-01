@@ -1,7 +1,9 @@
 package org.telegram.messenger;
 
+import android.app.Activity;
 import android.content.Context;
 import android.content.SharedPreferences;
+import android.os.Build;
 
 /** Central store for ReGram client modifications ("regram_config"). */
 public final class ReGramConfig {
@@ -13,6 +15,9 @@ public final class ReGramConfig {
     public static final String DOUBLE_TAP_REPLY = "reply";
     public static final String DOUBLE_TAP_COPY = "copy";
     public static final String DOUBLE_TAP_FORWARD = "forward";
+
+    private static final String ANONYMOUS_IMAGE_EXTENSIONS = "|jpg|jpeg|png|webp|heic|heif|avif|gif|bmp|tif|tiff|dng|raw|arw|cr2|cr3|nef|orf|rw2|";
+    private static final String ANONYMOUS_VIDEO_EXTENSIONS = "|mp4|m4v|mov|mkv|webm|avi|3gp|3g2|flv|wmv|mts|m2ts|mpeg|mpg|";
 
     private ReGramConfig() {
     }
@@ -75,6 +80,49 @@ public final class ReGramConfig {
 
     public static boolean isRegexFilterEnabled() { return getBool("regex_filter_enabled"); }
     public static void setRegexFilterEnabled(boolean v) { setBool("regex_filter_enabled", v); }
+
+    public static boolean isHideLastMessagePreview() { return getBool("hide_last_message_preview"); }
+    public static void setHideLastMessagePreview(boolean v) { setBool("hide_last_message_preview", v); }
+
+    public static boolean isHideChannelShareButton() { return getBool("hide_channel_share_button"); }
+    public static void setHideChannelShareButton(boolean v) { setBool("hide_channel_share_button", v); }
+
+    public static boolean isHideStoryAvatars() { return getBool("hide_story_avatars"); }
+    public static void setHideStoryAvatars(boolean v) { setBool("hide_story_avatars", v); }
+
+    public static boolean isIncognitoKeyboard() { return getBool("incognito_keyboard"); }
+    public static void setIncognitoKeyboard(boolean v) { setBool("incognito_keyboard", v); }
+
+    public static boolean isAnonymousFileNames() { return getBool("anonymous_file_names"); }
+    public static void setAnonymousFileNames(boolean v) { setBool("anonymous_file_names", v); }
+
+    public static String resolveAnonymousFileName(String extL, boolean forceDocument) {
+        if (!isAnonymousFileNames() || extL == null || extL.isEmpty()) {
+            return null;
+        }
+        if (!forceDocument && ("gif".equals(extL) || "webp".equals(extL))) {
+            return null;
+        }
+        if (ANONYMOUS_IMAGE_EXTENSIONS.contains("|" + extL + "|")) {
+            return "photo." + extL;
+        }
+        if (ANONYMOUS_VIDEO_EXTENSIONS.contains("|" + extL + "|")) {
+            return "video." + extL;
+        }
+        return null;
+    }
+
+    public static boolean isHideRecentsPreview() { return getBool("hide_recents_preview"); }
+    public static void setHideRecentsPreview(boolean v) { setBool("hide_recents_preview", v); }
+
+    public static void syncRecents(Activity activity) {
+        if (Build.VERSION.SDK_INT >= 33 && activity != null) {
+            activity.setRecentsScreenshotEnabled(!isHideRecentsPreview());
+        }
+    }
+
+    public static boolean isCopyUsernameAsHandle() { return getBool("copy_username_as_handle"); }
+    public static void setCopyUsernameAsHandle(boolean v) { setBool("copy_username_as_handle", v); }
 
     public static String getDoubleTapAction() {
         SharedPreferences p = prefs();

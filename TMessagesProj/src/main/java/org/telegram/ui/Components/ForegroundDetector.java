@@ -16,6 +16,7 @@ import android.os.SystemClock;
 
 import org.telegram.messenger.BuildVars;
 import org.telegram.messenger.FileLog;
+import org.telegram.messenger.ReGramConfig;
 
 import java.lang.ref.WeakReference;
 import java.util.ArrayList;
@@ -132,10 +133,12 @@ public class ForegroundDetector implements Application.ActivityLifecycleCallback
 
     @Override
     public void onActivityCreated(Activity activity, Bundle savedInstanceState) {
+        ReGramConfig.syncRecents(activity);
     }
 
     @Override
     public void onActivityResumed(Activity activity) {
+        ReGramConfig.syncRecents(activity);
         removeActivity(activity);
         resumedActivities.add(new WeakReference<>(activity));
     }

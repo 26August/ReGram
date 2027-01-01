@@ -83,6 +83,7 @@ import org.telegram.messenger.MessagesController;
 import org.telegram.messenger.MessagesStorage;
 import org.telegram.messenger.NotificationCenter;
 import org.telegram.messenger.R;
+import org.telegram.messenger.ReGramConfig;
 import org.telegram.messenger.SharedConfig;
 import org.telegram.messenger.UserConfig;
 import org.telegram.messenger.UserObject;
@@ -2837,6 +2838,13 @@ public class DialogCell extends BaseCell implements StoriesListPlaceProvider.Ava
         }
 
         try {
+            if (message != null && ReGramConfig.isHideLastMessagePreview() && messageString != null && messageString.length() > 0) {
+                TextStyleSpan.TextStyleRun run = new TextStyleSpan.TextStyleRun();
+                run.flags = TextStyleSpan.FLAG_STYLE_SPOILER;
+                SpannableStringBuilder spoiled = new SpannableStringBuilder(messageString);
+                spoiled.setSpan(new TextStyleSpan(run), 0, spoiled.length(), Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
+                messageString = spoiled;
+            }
             CharSequence messageStringFinal;
             // Removing links and bold spans to get rid of underlining and boldness
             if (messageString instanceof Spannable) {

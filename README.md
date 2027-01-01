@@ -18,18 +18,25 @@ ReGram is not affiliated with Telegram. Use your own API credentials, signing ke
 - **Send Offline** — go offline immediately after sending a message.
 - **Read on Interact** — mark messages as read only after replying or reacting.
 - **Save Restricted Content** — allow saving, forwarding, and screenshots where content protection is normally applied.
+- **Incognito Keyboard** — ask keyboards not to learn typed text.
+- **Anonymous File Names** — send photos and videos as `photo.ext` / `video.ext` files.
+- **Hide Preview in Recent Apps** — hide chats in the Android app switcher without blocking screenshots on Android 13+.
 
 ### Chat and Media
 - **Hide Sponsored Messages** — hide promoted messages in channels and bots.
 - **Show User / Chat ID & DC** — append account or chat identifiers and datacenter info to profile status.
 - **Forward Without Quote** — extra menu action to forward a message without the original author header.
+- **Hide Channel Share Button** — hide the round share button on channel posts.
+- **Copy Username as @handle** — copy `@username` instead of a `t.me` link.
 - **Double-Tap Action** — choose reaction, reply, copy, or forward for double-tap gestures.
 - **Regex Keyword Filter** — filter chat lists with a custom regular expression.
 
 ### Performance and UI Customization
 - **Download Speed Boost** — use larger parallel download chunks.
 - **Hide Stories** — hide the stories row in the chat list and profiles.
+- **Hide Story Avatars** — tapping an avatar opens the profile instead of stories.
 - **Hide Gift / Emoji Status** — hide gifts and emoji status on profiles.
+- **Hide Last Message Preview** — show chat list previews under a spoiler.
 
 ### Local Store
 - **Anti-Delete Archive** — retain deleted messages in a local SQLite store.
@@ -177,6 +184,7 @@ Thanks to the developers and maintainers whose work and information helped make 
 
 - The Telegram Android team and contributors for the open-source Android client, API, and protocol documentation that form the base of this project.
 - The Pingogram Android developers for visual and UI design inspiration used as a reference for the Material 3 Expressive layout.
+- The entinyGram developers for feature behavior and porting references; only fork code covered by its permissive license is referenced, without its branding.
 - The maintainers of the Rust crates and native dependencies used here, including `jni`, `regex`, `rusqlite`, `uniffi`, and the bundled native modules.
 
 ReGram is an independent project and is not endorsed by or affiliated with Telegram or any other project mentioned above.

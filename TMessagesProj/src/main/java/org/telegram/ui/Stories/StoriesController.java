@@ -36,6 +36,7 @@ import org.telegram.messenger.MessagesStorage;
 import org.telegram.messenger.NotificationCenter;
 import org.telegram.messenger.NotificationsController;
 import org.telegram.messenger.R;
+import org.telegram.messenger.ReGramConfig;
 import org.telegram.messenger.SendMessagesHelper;
 import org.telegram.messenger.Timer;
 import org.telegram.messenger.UserConfig;
@@ -282,6 +283,7 @@ public class StoriesController {
     }
 
     public boolean hasStories() {
+        if (ReGramConfig.isHideStories() || ReGramConfig.isHideStoryAvatars()) return false;
         return (dialogListStories != null && dialogListStories.size() > 0) || hasSelfStories();
     }
 

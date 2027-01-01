@@ -4591,7 +4591,19 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
             } else if (position == addMemberRow) {
                 openAddMember();
             } else if (position == usernameRow) {
-                processOnClickOrPress(position, view, x, y);
+                boolean copied = false;
+                if (ReGramConfig.isCopyUsernameAsHandle() && topicId == 0 && userId == 0) {
+                    TLGen_Chat chat = currentChat != null ? currentChat : getMessagesController().getChat(chatId);
+                    String username = ChatObject.getPublicUsername(chat);
+                    if (username != null && !username.isEmpty()) {
+                        AndroidUtilities.addToClipboard("@" + username);
+                        BulletinFactory.of(ProfileActivity.this).createCopyBulletin(LocaleController.getString(R.string.UsernameCopied)).show();
+                        copied = true;
+                    }
+                }
+                if (!copied) {
+                    processOnClickOrPress(position, view, x, y);
+                }
             } else if (position == linkedCommunityRow) {
                 if (currentChat != null) {
                     showDialog(new CommunitySheet(this, currentChat.linked_community_id));
@@ -11120,7 +11132,7 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
     }
 
     private boolean needInsetForStories() {
-        return getMessagesController().getStoriesController().hasStories(getDialogId()) && !isTopic;
+        return !ReGramConfig.isHideStoryAvatars() && getMessagesController().getStoriesController().hasStories(getDialogId()) && !isTopic;
     }
 
     public void setUserInfo(
@@ -14929,7 +14941,7 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
                         setLoadingSpan(null);
                         String urlFinal = getMessagesController().linkPrefix + "/" + usernameRaw;
                         if (currentChat == null || !currentChat.noforwards) {
-                            AndroidUtilities.addToClipboard(urlFinal);
+                            AndroidUtilities.addToClipboard(ReGramConfig.isCopyUsernameAsHandle() ? "@" + usernameRaw : urlFinal);
                             undoView.showWithAction(0, UndoView.ACTION_USERNAME_COPIED, null);
                         }
                     }

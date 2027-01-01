@@ -9496,6 +9496,10 @@ public class SendMessagesHelper extends BaseController implements NotificationCe
             }
         }
         String extL = ext.toLowerCase();
+        String anonymousName = ReGramConfig.resolveAnonymousFileName(extL, forceDocument);
+        if (anonymousName != null) {
+            name = anonymousName;
+        }
         String permormer = null;
         String title = null;
         boolean isVoice = false;
